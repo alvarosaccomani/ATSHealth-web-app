@@ -263,91 +263,152 @@ export class Stage1AnamnesisComponent {
     },
   ];
 
-  // Diario Miccional
-  readonly diaryRows = signal<DiaryEntry[]>([
-    {
-      time: '07:30',
-      intakeVol: 300,
-      intakeType: 'Café con leche',
-      voidVol: 350,
-      urgency: '0 (Sin urgencia)',
-      leak: false,
-      activity: 'No',
-    },
-    {
-      time: '11:15',
-      intakeVol: 500,
-      intakeType: 'Agua',
-      voidVol: 200,
-      urgency: '1 (Leve)',
-      leak: true,
-      activity: 'Sí (Tos al dar clase)',
-    },
-    {
-      time: '15:45',
-      intakeVol: 450,
-      intakeType: 'Mate',
-      voidVol: 250,
-      urgency: '2 (Moderada)',
-      leak: true,
-      activity: 'Sí (Levantar bolsa pesada)',
-    },
-    {
-      time: '19:30',
-      intakeVol: 700,
-      intakeType: 'Agua',
-      voidVol: 300,
-      urgency: '1 (Leve)',
-      leak: true,
-      activity: 'Sí (Risa con amigos)',
-    },
-    {
-      time: '23:00',
-      intakeVol: 0,
-      intakeType: '',
-      voidVol: 500,
-      urgency: '0 (Sin urgencia)',
-      leak: false,
-      activity: 'No',
-    },
-  ]);
+  // Diario Miccional de 3 Días
+  readonly activeDiaryDay = signal<1 | 2 | 3>(1);
 
+  readonly diaryDays = signal<Record<number, DiaryEntry[]>>({
+    1: [
+      { time: '07:30', intakeVol: 300, intakeType: 'Café con leche', voidVol: 350, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
+      { time: '11:15', intakeVol: 500, intakeType: 'Agua', voidVol: 200, urgency: '1 (Leve)', leak: true, activity: 'Sí (Tos al dar clase)' },
+      { time: '15:45', intakeVol: 450, intakeType: 'Mate', voidVol: 250, urgency: '2 (Moderada)', leak: true, activity: 'Sí (Levantar bolsa pesada)' },
+      { time: '19:30', intakeVol: 700, intakeType: 'Agua', voidVol: 300, urgency: '1 (Leve)', leak: true, activity: 'Sí (Risa con amigos)' },
+      { time: '23:00', intakeVol: 0, intakeType: '', voidVol: 500, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
+    ],
+    2: [
+      { time: '08:00', intakeVol: 250, intakeType: 'Té con tostadas', voidVol: 300, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
+      { time: '12:30', intakeVol: 600, intakeType: 'Agua mineral', voidVol: 220, urgency: '1 (Leve)', leak: true, activity: 'Sí (Estornudo)' },
+      { time: '17:00', intakeVol: 400, intakeType: 'Infusión', voidVol: 280, urgency: '1 (Leve)', leak: false, activity: 'No' },
+      { time: '21:30', intakeVol: 500, intakeType: 'Agua', voidVol: 350, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
+    ],
+    3: [
+      { time: '07:45', intakeVol: 300, intakeType: 'Café solo', voidVol: 320, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
+      { time: '11:00', intakeVol: 450, intakeType: 'Agua', voidVol: 180, urgency: '2 (Moderada)', leak: true, activity: 'Sí (Subir escaleras)' },
+      { time: '16:15', intakeVol: 500, intakeType: 'Mate amargo', voidVol: 260, urgency: '1 (Leve)', leak: false, activity: 'No' },
+      { time: '20:45', intakeVol: 550, intakeType: 'Agua con limón', voidVol: 310, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
+      { time: '23:30', intakeVol: 0, intakeType: '', voidVol: 420, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
+    ],
+  });
+
+  readonly currentDayRows = computed(() => this.diaryDays()[this.activeDiaryDay()] || []);
+  // Alias retrocompatible para templates y tests
+  readonly diaryRows = computed(() => this.currentDayRows());
+
+  // Totales del día activo
   readonly diaryTotals = computed(() => {
-    const rows = this.diaryRows();
+    const rows = this.currentDayRows();
     const totalIntake = rows.reduce((acc, r) => acc + (Number(r.intakeVol) || 0), 0);
     const totalVoid = rows.reduce((acc, r) => acc + (Number(r.voidVol) || 0), 0);
     const totalLeaks = rows.filter((r) => r.leak).length;
     return { totalIntake, totalVoid, totalLeaks };
   });
 
+  // Resumen global de los 3 días
+  readonly globalDiarySummary = computed(() => {
+    const days = this.diaryDays();
+    let totalIntake = 0;
+    let totalVoid = 0;
+    let totalLeaks = 0;
+    let totalMicturitions = 0;
+
+    for (const d of [1, 2, 3]) {
+      const rows = days[d] || [];
+      totalIntake += rows.reduce((acc, r) => acc + (Number(r.intakeVol) || 0), 0);
+      totalVoid += rows.reduce((acc, r) => acc + (Number(r.voidVol) || 0), 0);
+      totalLeaks += rows.filter((r) => r.leak).length;
+      totalMicturitions += rows.length;
+    }
+
+    return {
+      avgIntake24h: Math.round(totalIntake / 3),
+      avgVoid24h: Math.round(totalVoid / 3),
+      totalLeaks3Days: totalLeaks,
+      avgMicturitionsPerDay: +(totalMicturitions / 3).toFixed(1),
+    };
+  });
+
   selectBristol(type: number): void {
     this.selectedBristol.set(type);
   }
 
+  setActiveDiaryDay(day: 1 | 2 | 3): void {
+    this.activeDiaryDay.set(day);
+  }
+
+  updateTime(index: number, event: Event): void {
+    const val = (event.target as HTMLInputElement).value || '08:00';
+    this.updateDiaryRow(index, { time: val });
+  }
+
   updateIntake(index: number, event: Event): void {
     const val = Number((event.target as HTMLInputElement).value) || 0;
-    this.diaryRows.update((rows) => {
-      const copy = [...rows];
-      copy[index] = { ...copy[index], intakeVol: val };
-      return copy;
-    });
+    this.updateDiaryRow(index, { intakeVol: val });
+  }
+
+  updateIntakeType(index: number, event: Event): void {
+    const val = (event.target as HTMLInputElement).value || '';
+    this.updateDiaryRow(index, { intakeType: val });
   }
 
   updateVoid(index: number, event: Event): void {
     const val = Number((event.target as HTMLInputElement).value) || 0;
-    this.diaryRows.update((rows) => {
-      const copy = [...rows];
-      copy[index] = { ...copy[index], voidVol: val };
-      return copy;
-    });
+    this.updateDiaryRow(index, { voidVol: val });
+  }
+
+  updateUrgency(index: number, event: Event): void {
+    const val = (event.target as HTMLSelectElement).value || '0 (Sin urgencia)';
+    this.updateDiaryRow(index, { urgency: val });
   }
 
   updateLeak(index: number, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
-    this.diaryRows.update((rows) => {
-      const copy = [...rows];
-      copy[index] = { ...copy[index], leak: checked };
-      return copy;
+    this.updateDiaryRow(index, { leak: checked });
+  }
+
+  updateActivity(index: number, event: Event): void {
+    const val = (event.target as HTMLInputElement).value || '';
+    this.updateDiaryRow(index, { activity: val });
+  }
+
+  addDiaryRow(): void {
+    const day = this.activeDiaryDay();
+    const newEntry: DiaryEntry = {
+      time: '12:00',
+      intakeVol: 250,
+      intakeType: 'Agua',
+      voidVol: 200,
+      urgency: '0 (Sin urgencia)',
+      leak: false,
+      activity: 'No',
+    };
+    this.diaryDays.update((days) => ({
+      ...days,
+      [day]: [...(days[day] || []), newEntry],
+    }));
+  }
+
+  removeDiaryRow(index: number): void {
+    const day = this.activeDiaryDay();
+    this.diaryDays.update((days) => {
+      const current = [...(days[day] || [])];
+      current.splice(index, 1);
+      return {
+        ...days,
+        [day]: current,
+      };
+    });
+  }
+
+  private updateDiaryRow(index: number, patch: Partial<DiaryEntry>): void {
+    const day = this.activeDiaryDay();
+    this.diaryDays.update((days) => {
+      const list = [...(days[day] || [])];
+      if (list[index]) {
+        list[index] = { ...list[index], ...patch };
+      }
+      return {
+        ...days,
+        [day]: list,
+      };
     });
   }
 
@@ -380,8 +441,11 @@ export class Stage1AnamnesisComponent {
         selectedType: this.selectedBristol(),
       },
       diary: {
-        entries: this.diaryRows(),
+        days: this.diaryDays(),
+        activeDay: this.activeDiaryDay(),
+        entries: this.currentDayRows(),
         totals: this.diaryTotals(),
+        globalSummary: this.globalDiarySummary(),
       },
     };
   }
@@ -407,8 +471,18 @@ export class Stage1AnamnesisComponent {
     if (data['bristol'] && typeof data['bristol'].selectedType === 'number') {
       this.selectedBristol.set(data['bristol'].selectedType);
     }
-    if (data['diary'] && Array.isArray(data['diary'].entries)) {
-      this.diaryRows.set(data['diary'].entries);
+    if (data['diary']) {
+      if (data['diary'].days && typeof data['diary'].days === 'object') {
+        this.diaryDays.set(data['diary'].days);
+      } else if (Array.isArray(data['diary'].entries)) {
+        this.diaryDays.update((prev) => ({
+          ...prev,
+          1: data['diary'].entries,
+        }));
+      }
+      if (data['diary'].activeDay && [1, 2, 3].includes(data['diary'].activeDay)) {
+        this.activeDiaryDay.set(data['diary'].activeDay);
+      }
     }
   }
 }
