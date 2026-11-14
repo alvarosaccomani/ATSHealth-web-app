@@ -163,12 +163,13 @@
       }
     </div>
   }
+</main>
 
   <!-- ========================================================================= -->
   <!-- SLIDE-OVER DRAWER: SCHEMA STUDIO EN VIVO                                 -->
   <!-- ========================================================================= -->
   @if (isStudioOpen()) {
-    <div class="fixed inset-0 z-50 flex items-stretch justify-end bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+    <div class="fixed inset-0 z-[100] flex items-stretch justify-end bg-slate-900/60 backdrop-blur-xs">
       
       <!-- Drawer Container -->
       <aside class="w-full sm:w-[620px] lg:w-[740px] bg-white dark:bg-darkBg-900 border-l border-slate-200 dark:border-darkBg-750 shadow-2xl flex flex-col justify-between overflow-hidden animate-slideInRight">
@@ -464,5 +465,3 @@
       </aside>
     </div>
   }
-
-</main>

@@ -15,6 +15,9 @@ import { CompanyItemInterface } from '@interfaces/company-item';
   imports: [CommonModule, FormsModule, RouterLink, DatePipe],
   templateUrl: './templates.component.html',
   styleUrl: './templates.component.scss',
+  host: {
+    '[class.studio-open]': 'isStudioOpen()',
+  },
 })
 export class TemplatesComponent implements OnInit {
   readonly templatesService = inject(TemplatesService);
