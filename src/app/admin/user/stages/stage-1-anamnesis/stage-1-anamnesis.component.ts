@@ -56,6 +56,11 @@ export class Stage1AnamnesisComponent {
   // Fase Gineco-Obstétrica
   readonly obstetricPhase = signal<'postparto' | 'preparto' | 'no_aplica'>('postparto');
 
+  // Patologías no listadas y Antecedentes Quirúrgicos
+  readonly otherComorbidities = signal<string>('');
+  readonly hasSurgeries = signal<boolean>(false);
+  readonly surgeriesDetail = signal<string>('');
+
   // Antecedentes Gineco-Obstétricos Reactivos
   readonly gestas = signal<number>(2);
   readonly partos = signal<number>(1);
@@ -85,6 +90,13 @@ export class Stage1AnamnesisComponent {
         this.traumaPerineal.set('no_aplica');
       }
     });
+  }
+
+  setHasSurgeries(val: boolean): void {
+    this.hasSurgeries.set(val);
+    if (!val) {
+      this.surgeriesDetail.set('');
+    }
   }
 
   setGestas(val: number | string): void {
