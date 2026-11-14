@@ -61,6 +61,13 @@ export class Stage1AnamnesisComponent {
   readonly hasSurgeries = signal<boolean>(false);
   readonly surgeriesDetail = signal<string>('');
 
+  // Esfera Sexual & Evaluación del Dolor
+  readonly sexualActivity = signal<string>('Sí, con coito y penetración');
+  readonly isSexualActive = computed(() => this.sexualActivity() !== 'Sin pareja actual / Inactivo');
+  readonly sexualPainEva = signal<number | null>(5);
+  readonly dyspareuniaLocation = signal<string>('Superficial (intróito / cicatriz episiotomía)');
+  readonly swabTest = signal<string>('Positivo en hora 5 y 7 (alodinia leve)');
+
   // Antecedentes Gineco-Obstétricos Reactivos
   readonly gestas = signal<number>(2);
   readonly partos = signal<number>(1);
@@ -96,6 +103,19 @@ export class Stage1AnamnesisComponent {
     this.hasSurgeries.set(val);
     if (!val) {
       this.surgeriesDetail.set('');
+    }
+  }
+
+  setSexualActivity(val: string): void {
+    this.sexualActivity.set(val);
+    if (val === 'Sin pareja actual / Inactivo') {
+      this.sexualPainEva.set(null);
+      this.dyspareuniaLocation.set('Sin dolor referido');
+      this.swabTest.set('No evaluado / Inactivo');
+    } else if (this.sexualPainEva() === null) {
+      this.sexualPainEva.set(0);
+      this.dyspareuniaLocation.set('Sin dolor referido');
+      this.swabTest.set('');
     }
   }
 

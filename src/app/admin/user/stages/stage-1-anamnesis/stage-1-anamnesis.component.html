@@ -684,29 +684,66 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
       <div>
         <label class="block text-slate-500 dark:text-slate-400 mb-1">Actividad Sexual Activa</label>
-        <select class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750">
-          <option selected>Sí, con coito y penetración</option>
-          <option>Sí, no coital / evitación por dolor</option>
-          <option>Inactiva por molestia o temor</option>
-          <option>Sin pareja actual / Inactivo</option>
+        <select
+          [value]="sexualActivity()"
+          (change)="setSexualActivity($any($event.target).value)"
+          class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          <option value="Sí, con coito y penetración">Sí, con coito y penetración</option>
+          <option value="Sí, no coital / evitación por dolor">Sí, no coital / evitación por dolor</option>
+          <option value="Inactiva por molestia o temor">Inactiva por molestia o temor</option>
+          <option value="Sin pareja actual / Inactivo">Sin pareja actual / Inactivo</option>
         </select>
       </div>
-      <div>
-        <label class="block text-slate-500 dark:text-slate-400 mb-1">Dolor al Coito (EVA 0 a 10)</label>
-        <input type="number" min="0" max="10" value="5" class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 font-semibold">
+
+      <div [class.opacity-50]="!isSexualActive()" class="transition-opacity">
+        <label class="block text-slate-500 dark:text-slate-400 mb-1">
+          Dolor al Coito (EVA 0 a 10)
+          @if (!isSexualActive()) {
+            <span class="text-[10px] text-slate-400 italic">(Inhabilitado)</span>
+          }
+        </label>
+        <input
+          type="number"
+          min="0"
+          max="10"
+          [disabled]="!isSexualActive()"
+          [value]="sexualPainEva() ?? ''"
+          (input)="sexualPainEva.set($any($event.target).valueAsNumber)"
+          class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 font-semibold text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-darkBg-800 disabled:cursor-not-allowed">
       </div>
-      <div>
-        <label class="block text-slate-500 dark:text-slate-400 mb-1">Localización de Dispareunia</label>
-        <select class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750">
-          <option selected>Superficial (intróito / cicatriz episiotomía)</option>
-          <option>Profunda (fondos de saco / cuello uterino)</option>
-          <option>Mixta / Vaginismo</option>
-          <option>Sin dolor referido</option>
+
+      <div [class.opacity-50]="!isSexualActive()" class="transition-opacity">
+        <label class="block text-slate-500 dark:text-slate-400 mb-1">
+          Localización de Dispareunia
+          @if (!isSexualActive()) {
+            <span class="text-[10px] text-slate-400 italic">(Inhabilitado)</span>
+          }
+        </label>
+        <select
+          [disabled]="!isSexualActive()"
+          [value]="dyspareuniaLocation()"
+          (change)="dyspareuniaLocation.set($any($event.target).value)"
+          class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-darkBg-800 disabled:cursor-not-allowed">
+          <option value="Superficial (intróito / cicatriz episiotomía)">Superficial (intróito / cicatriz episiotomía)</option>
+          <option value="Profunda (fondos de saco / cuello uterino)">Profunda (fondos de saco / cuello uterino)</option>
+          <option value="Mixta / Vaginismo">Mixta / Vaginismo</option>
+          <option value="Sin dolor referido">Sin dolor referido</option>
         </select>
       </div>
-      <div>
-        <label class="block text-slate-500 dark:text-slate-400 mb-1">Test de Hisopo / Vestibulodinia</label>
-        <input type="text" value="Positivo en hora 5 y 7 (alodinia leve)" class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750">
+
+      <div [class.opacity-50]="!isSexualActive()" class="transition-opacity">
+        <label class="block text-slate-500 dark:text-slate-400 mb-1">
+          Test de Hisopo / Vestibulodinia
+          @if (!isSexualActive()) {
+            <span class="text-[10px] text-slate-400 italic">(Inhabilitado)</span>
+          }
+        </label>
+        <input
+          type="text"
+          [disabled]="!isSexualActive()"
+          [value]="swabTest()"
+          (input)="swabTest.set($any($event.target).value)"
+          class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-darkBg-800 disabled:cursor-not-allowed">
       </div>
     </div>
   </div>
