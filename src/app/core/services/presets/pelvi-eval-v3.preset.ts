@@ -92,6 +92,34 @@ export const PELVI_EVAL_V3_PRESET = {
               "type": "text",
               "label": "Fármacos con impacto en detrusor/colágeno",
               "defaultValue": "Levotiroxina 50mcg. Sin diuréticos."
+            },
+            {
+              "id": "other_comorbidities",
+              "type": "text",
+              "label": "Otras Patologías o Factores de Riesgo (No listados previamente)",
+              "placeholder": "Ej: Cardiopatías, esclerosis, cirrosis, prolapso previo, secuelas traumáticas...",
+              "defaultValue": "",
+              "colSpan": 3
+            },
+            {
+              "id": "has_surgeries",
+              "type": "boolean",
+              "label": "¿Posee Antecedentes Quirúrgicos / Cirugías Previas?",
+              "defaultValue": false,
+              "colSpan": 3
+            },
+            {
+              "id": "surgeries_detail",
+              "type": "text",
+              "label": "Detalle de Cirugías e Intervenciones",
+              "placeholder": "Especificá tipo de cirugía, año o abordaje (ej. Cesárea 2018, Histerectomía laparoscópica 2021)...",
+              "defaultValue": "",
+              "colSpan": 3,
+              "dependsOn": {
+                "fieldId": "has_surgeries",
+                "operator": "equals",
+                "value": true
+              }
             }
           ],
           "columns": 3
