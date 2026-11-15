@@ -21,6 +21,16 @@ export class Stage2PhysicalExamComponent {
   readonly prevStage = output<number>();
   readonly nextStage = output<number>();
 
+  // Evaluación Postural, Diafragmática & Competencia Abdominal
+  readonly posturalEvaluation = signal<string>(
+    'Hiperlordosis lumbar compensatoria, anteversión pélvica moderada (~15°). Cierre costal inferior disminuido en espiración.'
+  );
+  readonly breathingPattern = signal<string>('Bloqueo inspiratorio / Hipertonía diafragmática');
+  readonly diastasisRecti = signal<string>('2.5 cm supraumbilical / 1.8 cm infraumbilical (blandura de línea alba)');
+  readonly valsalvaResponse = signal<string>('Incompetente (abombamiento perineal y escape visible)');
+  readonly caufriezTest = signal<string>('Incompetente / Abombamiento (sinergia negativa, descenso perineal)');
+  readonly caufriezNotes = signal<string>('Falta de co-activación refleja del transverso profundo durante el esfuerzo.');
+
   // Configuración de visor 3D para Suelo Pélvico con Universal Model y Mesh Whitelisting
   readonly pelvic3dConfig: SpecialtyAnatomyConfig = {
     specialtyCode: 'PELVIC_FLOOR',
@@ -165,6 +175,14 @@ export class Stage2PhysicalExamComponent {
 
   getData(): Record<string, any> {
     return {
+      posture: {
+        evaluation: this.posturalEvaluation(),
+        breathingPattern: this.breathingPattern(),
+        diastasisRecti: this.diastasisRecti(),
+        valsalva: this.valsalvaResponse(),
+        caufriez: this.caufriezTest(),
+        caufriezNotes: this.caufriezNotes(),
+      },
       oxfordGrade: this.oxfordGrade(),
       perfect: {
         power: this.perfectP(),
@@ -177,6 +195,15 @@ export class Stage2PhysicalExamComponent {
 
   hydrateData(data: Record<string, any>): void {
     if (!data) return;
+    if (data['posture']) {
+      const p = data['posture'];
+      if (typeof p.evaluation === 'string') this.posturalEvaluation.set(p.evaluation);
+      if (typeof p.breathingPattern === 'string') this.breathingPattern.set(p.breathingPattern);
+      if (typeof p.diastasisRecti === 'string') this.diastasisRecti.set(p.diastasisRecti);
+      if (typeof p.valsalva === 'string') this.valsalvaResponse.set(p.valsalva);
+      if (typeof p.caufriez === 'string') this.caufriezTest.set(p.caufriez);
+      if (typeof p.caufriezNotes === 'string') this.caufriezNotes.set(p.caufriezNotes);
+    }
     if (typeof data['oxfordGrade'] === 'number') {
       this.oxfordGrade.set(data['oxfordGrade']);
     }
