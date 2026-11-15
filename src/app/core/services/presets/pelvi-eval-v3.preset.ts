@@ -1,21 +1,28 @@
 export const PELVI_EVAL_V3_PRESET = {
-  "code": "PELVI_EVAL_V3",
-  "icon": "fa-person-breastfeeding",
+  "templateId": "tpl_pelvic_floor_v2",
   "name": "Fisioterapia & Rehabilitación de Piso Pélvico",
+  "code": "PELVI_EVAL",
+  "specialty": "Uroginecología, Urología & Coloproctología",
+  "version": "2.4.0",
+  "icon": "fa-person-breastfeeding",
+  "description": "Plantilla clínica integral de Piso Pélvico con anamnesis obstétrica/urológica, ICIQ-UI SF, Bristol, diario miccional, esquema PERFECT, visor 3D anatómico, modalidades de tratamiento y curvas evolutivas.",
   "stages": [
     {
       "id": "stage_anamnesis",
+      "stepNumber": 1,
       "title": "Anamnesis & Tests Validados",
+      "description": "Comorbilidades, cuestionarios validados (ICIQ-UI SF, Bristol), diario miccional y consentimiento informado.",
       "sections": [
         {
           "id": "sec_patient_core",
-          "icon": "fa-user-circle",
           "title": "Filiación & Motivo Principal de Consulta",
+          "icon": "fa-user-circle",
+          "columns": 4,
           "fields": [
             {
               "id": "biological_sex",
-              "type": "select",
               "label": "Sexo Biológico",
+              "type": "select",
               "options": [
                 {
                   "label": "Femenino (Perfil Gineco-Obstétrico)",
@@ -30,67 +37,67 @@ export const PELVI_EVAL_V3_PRESET = {
             },
             {
               "id": "consult_reason",
-              "type": "text",
               "label": "Motivo Principal de Consulta",
+              "type": "text",
               "placeholder": "Ej: Pérdidas involuntarias de orina al toser...",
               "defaultValue": "Incontinencia urinaria de esfuerzo en el postparto."
             },
             {
               "id": "consult_job",
-              "type": "text",
               "label": "Ocupación & Carga Física",
+              "type": "text",
               "placeholder": "Ej: Docente, bipedestación prolongada...",
               "defaultValue": "Docente (bipedestación prolongada > 5h/día, esfuerzos vocales)."
             },
             {
               "id": "consult_goal",
-              "type": "text",
               "label": "Expectativa / Objetivo del Paciente",
+              "type": "text",
               "placeholder": "Ej: Retomar actividad deportiva sin escapes...",
               "defaultValue": "Retomar actividad física y deportiva sin escapes involuntarios."
             }
-          ],
-          "columns": 4
+          ]
         },
         {
           "id": "sec_preexisting",
-          "icon": "fa-notes-medical",
           "title": "Comorbilidades & Factores de Riesgo Sistémicos",
+          "icon": "fa-notes-medical",
+          "columns": 3,
           "fields": [
             {
               "id": "chk_diabetes",
-              "type": "checkbox",
               "label": "Diabetes Mellitus (I / II / Gestacional)",
+              "type": "checkbox",
               "defaultValue": false
             },
             {
               "id": "chk_laxity",
-              "type": "checkbox",
               "label": "Hiperlaxitud Articular (Beighton ≥ 4)",
+              "type": "checkbox",
               "defaultValue": true
             },
             {
               "id": "chk_obesity",
-              "type": "checkbox",
               "label": "Sobrepeso / Obesidad (IMC > 27)",
+              "type": "checkbox",
               "defaultValue": true
             },
             {
               "id": "chk_respiratory",
-              "type": "checkbox",
               "label": "Asma / Tos Crónica de esfuerzo",
+              "type": "checkbox",
               "defaultValue": false
             },
             {
               "id": "chk_spine",
-              "type": "checkbox",
               "label": "Lumbopelvialgia / Hernia Discal previa",
+              "type": "checkbox",
               "defaultValue": true
             },
             {
               "id": "patient_meds",
-              "type": "text",
               "label": "Fármacos con impacto en detrusor/colágeno",
+              "type": "text",
               "defaultValue": "Levotiroxina 50mcg. Sin diuréticos."
             },
             {
@@ -121,18 +128,23 @@ export const PELVI_EVAL_V3_PRESET = {
                 "value": true
               }
             }
-          ],
-          "columns": 3
+          ]
         },
         {
           "id": "sec_female_obs",
-          "icon": "fa-baby",
           "title": "Rama Obstétrica Femenina",
+          "icon": "fa-baby",
+          "condition": {
+            "field": "biological_sex",
+            "operator": "eq",
+            "value": "femenino"
+          },
+          "columns": 4,
           "fields": [
             {
               "id": "obstetricPhase",
-              "type": "select",
               "label": "Fase Obstétrica Actual",
+              "type": "select",
               "options": [
                 {
                   "label": "Postparto / Puerperio",
@@ -151,20 +163,20 @@ export const PELVI_EVAL_V3_PRESET = {
             },
             {
               "id": "obs_parity",
-              "type": "number",
               "label": "Partos Vaginales",
+              "type": "number",
               "defaultValue": 1
             },
             {
               "id": "obs_cesarean",
-              "type": "number",
               "label": "Cesáreas",
+              "type": "number",
               "defaultValue": 0
             },
             {
               "id": "obs_tear",
-              "type": "select",
               "label": "Trauma Perineal Previo",
+              "type": "select",
               "options": [
                 {
                   "label": "Episiotomía M-L",
@@ -185,23 +197,23 @@ export const PELVI_EVAL_V3_PRESET = {
               ],
               "defaultValue": "episiotomy"
             }
-          ],
-          "columns": 4,
-          "condition": {
-            "field": "biological_sex",
-            "value": "femenino",
-            "operator": "eq"
-          }
+          ]
         },
         {
           "id": "sec_male_urology",
-          "icon": "fa-mars",
           "title": "Rama Urológica Masculina",
+          "icon": "fa-mars",
+          "condition": {
+            "field": "biological_sex",
+            "operator": "eq",
+            "value": "masculino"
+          },
+          "columns": 3,
           "fields": [
             {
               "id": "male_surgery",
-              "type": "select",
               "label": "Cirugía Prostática Previa",
+              "type": "select",
               "options": [
                 {
                   "label": "Prostatectomía Radical (da Vinci / Robótica)",
@@ -224,34 +236,118 @@ export const PELVI_EVAL_V3_PRESET = {
             },
             {
               "id": "pad_test_24h",
-              "type": "number",
               "label": "Pad Test 24 Horas (Gramos de pérdida)",
+              "type": "number",
               "defaultValue": 85
             },
             {
               "id": "nih_cpsi_score",
-              "type": "number",
               "label": "Score Dolor/Molestia NIH-CPSI (0-43)",
+              "type": "number",
               "defaultValue": 14
             }
-          ],
+          ]
+        },
+        {
+          "id": "sec_sexual_history",
+          "title": "Esfera Sexual & Evaluación de Dispareunia",
+          "icon": "fa-heart",
           "columns": 3,
-          "condition": {
-            "field": "biological_sex",
-            "value": "masculino",
-            "operator": "eq"
-          }
+          "fields": [
+            {
+              "id": "sexual_activity",
+              "label": "Actividad Sexual Actual",
+              "type": "select",
+              "options": [
+                {
+                  "label": "Activa sin dolor (Eutímica)",
+                  "value": "active_no_pain"
+                },
+                {
+                  "label": "Activa con dolor (Dispareunia)",
+                  "value": "active_pain"
+                },
+                {
+                  "label": "Sin pareja actual / Inactiva",
+                  "value": "inactive"
+                }
+              ],
+              "defaultValue": "active_no_pain",
+              "colSpan": 3
+            },
+            {
+              "id": "sexual_pain_eva",
+              "label": "Intensidad del Dolor (Escala EVA 0-10)",
+              "type": "number",
+              "defaultValue": 0,
+              "dependsOn": {
+                "fieldId": "sexual_activity",
+                "operator": "equals",
+                "value": "active_pain"
+              }
+            },
+            {
+              "id": "dyspareunia_location",
+              "label": "Localización del Dolor",
+              "type": "select",
+              "options": [
+                {
+                  "label": "Superficial / Entrada vestibular",
+                  "value": "superficial"
+                },
+                {
+                  "label": "Profunda / Choque de cúpula",
+                  "value": "deep"
+                },
+                {
+                  "label": "Mixta (Superficial y profunda)",
+                  "value": "mixed"
+                }
+              ],
+              "defaultValue": "superficial",
+              "dependsOn": {
+                "fieldId": "sexual_activity",
+                "operator": "equals",
+                "value": "active_pain"
+              }
+            },
+            {
+              "id": "swab_test",
+              "label": "Test de Hisopo / Algometría Vestibular",
+              "type": "select",
+              "options": [
+                {
+                  "label": "Negativo (Indoloro)",
+                  "value": "negative"
+                },
+                {
+                  "label": "Positivo (Alodinia vestibular)",
+                  "value": "positive"
+                }
+              ],
+              "defaultValue": "negative",
+              "dependsOn": {
+                "fieldId": "sexual_activity",
+                "operator": "equals",
+                "value": "active_pain"
+              }
+            }
+          ]
         },
         {
           "id": "sec_iciq",
+          "title": "Cuestionario Validado ICIQ-UI SF",
           "icon": "fa-square-poll-vertical",
           "type": "score_card",
-          "title": "Cuestionario Validado ICIQ-UI SF",
+          "scoreId": "iciq_score",
+          "scoreName": "Score ICIQ-UI SF",
+          "maxScore": 21,
+          "columns": 3,
           "fields": [
             {
               "id": "iciq_freq",
-              "type": "radio",
               "label": "1. ¿Con qué frecuencia pierde orina?",
+              "type": "radio",
               "options": [
                 {
                   "label": "Nunca (0)",
@@ -282,8 +378,8 @@ export const PELVI_EVAL_V3_PRESET = {
             },
             {
               "id": "iciq_vol",
-              "type": "radio",
               "label": "2. ¿Qué cantidad de orina pierde habitualmente?",
+              "type": "radio",
               "options": [
                 {
                   "label": "No pierde nada (0)",
@@ -306,17 +402,13 @@ export const PELVI_EVAL_V3_PRESET = {
             },
             {
               "id": "iciq_impact",
-              "max": 10,
-              "min": 0,
-              "type": "range",
               "label": "3. Impacto en su vida cotidiana (0 a 10)",
+              "type": "range",
+              "min": 0,
+              "max": 10,
               "defaultValue": 7
             }
           ],
-          "columns": 3,
-          "scoreId": "iciq_score",
-          "maxScore": 21,
-          "scoreName": "Score ICIQ-UI SF",
           "severityCalculation": {
             "scale": [
               {
@@ -349,77 +441,78 @@ export const PELVI_EVAL_V3_PRESET = {
         },
         {
           "id": "sec_bristol_bowel",
-          "icon": "fa-apple-whole",
           "title": "Función Intestinal & Escala de Bristol",
+          "icon": "fa-apple-whole",
+          "columns": 2,
           "fields": [
             {
               "id": "bristol_scale",
-              "type": "visual_bristol",
               "label": "Tipo en la Escala Visual de Bristol",
+              "type": "visual_bristol",
+              "defaultValue": 2,
               "options": [
                 {
-                  "desc": "Bolas duras separadas (nuez)",
                   "type": 1,
-                  "badge": "Estreñimiento Severo",
                   "emoji": "🌰",
                   "title": "Tipo 1",
+                  "desc": "Bolas duras separadas (nuez)",
+                  "badge": "Estreñimiento Severo",
                   "badgeClass": "text-rose-600 dark:text-rose-400"
                 },
                 {
-                  "desc": "Salchicha grumosa apelmazada",
                   "type": 2,
-                  "badge": "Estreñimiento Leve",
                   "emoji": "🥔",
                   "title": "Tipo 2",
+                  "desc": "Salchicha grumosa apelmazada",
+                  "badge": "Estreñimiento Leve",
                   "badgeClass": "text-amber-600 dark:text-amber-400"
                 },
                 {
-                  "desc": "Salchicha con grietas",
                   "type": 3,
-                  "badge": "Normal / Aceptable",
                   "emoji": "🥖",
                   "title": "Tipo 3",
+                  "desc": "Salchicha con grietas",
+                  "badge": "Normal / Aceptable",
                   "badgeClass": "text-emerald-600 dark:text-emerald-400"
                 },
                 {
-                  "desc": "Salchicha suave y lisa",
                   "type": 4,
-                  "badge": "Ideal / Óptimo",
                   "emoji": "🐍",
                   "title": "Tipo 4",
+                  "desc": "Salchicha suave y lisa",
+                  "badge": "Ideal / Óptimo",
                   "badgeClass": "text-emerald-600 dark:text-emerald-400"
                 },
                 {
-                  "desc": "Trozos blandos con bordes claros",
                   "type": 5,
-                  "badge": "Falta de fibra",
                   "emoji": "🥟",
                   "title": "Tipo 5",
+                  "desc": "Trozos blandos con bordes claros",
+                  "badge": "Falta de fibra",
                   "badgeClass": "text-slate-400 dark:text-slate-500"
                 },
                 {
-                  "desc": "Fragmentos pastosos deshechos",
                   "type": 6,
-                  "badge": "Diarrea Ligera",
                   "emoji": "🥣",
                   "title": "Tipo 6",
+                  "desc": "Fragmentos pastosos deshechos",
+                  "badge": "Diarrea Ligera",
                   "badgeClass": "text-amber-600 dark:text-amber-400"
                 },
                 {
-                  "desc": "Totalmente líquida sin sólidos",
                   "type": 7,
-                  "badge": "Diarrea Severa",
                   "emoji": "🌊",
                   "title": "Tipo 7",
+                  "desc": "Totalmente líquida sin sólidos",
+                  "badge": "Diarrea Severa",
                   "badgeClass": "text-rose-600 dark:text-rose-400"
                 }
-              ],
-              "defaultValue": 2
+              ]
             },
             {
               "id": "constipation_straining",
-              "type": "select",
               "label": "Esfuerzo defecatorio excesivo (>25% tiempo)",
+              "type": "select",
               "options": [
                 {
                   "label": "Sí (Pujo intenso habitual)",
@@ -432,100 +525,100 @@ export const PELVI_EVAL_V3_PRESET = {
               ],
               "defaultValue": "yes"
             }
-          ],
-          "columns": 2
+          ]
         },
         {
           "id": "sec_bladder_diary",
+          "title": "Diario Miccional Registrado (Balance Hídrico)",
           "icon": "fa-glass-water-droplet",
           "type": "table_dynamic",
-          "title": "Diario Miccional Registrado (Balance Hídrico)",
           "columns": [
             {
               "key": "time",
-              "type": "text",
-              "label": "Hora"
+              "label": "Hora",
+              "type": "text"
             },
             {
               "key": "intakeVol",
-              "type": "number",
-              "label": "Ingesta (ml)"
+              "label": "Ingesta (ml)",
+              "type": "number"
             },
             {
               "key": "intakeType",
-              "type": "text",
-              "label": "Tipo de Bebida"
+              "label": "Tipo de Bebida",
+              "type": "text"
             },
             {
               "key": "voidVol",
-              "type": "number",
-              "label": "Diuresis / Volumen (ml)"
+              "label": "Diuresis / Volumen (ml)",
+              "type": "number"
             },
             {
               "key": "urgency",
-              "type": "text",
-              "label": "Urgencia (0 a 3)"
+              "label": "Urgencia (0 a 3)",
+              "type": "text"
             },
             {
               "key": "leak",
-              "type": "checkbox",
-              "label": "¿Escape involuntario?"
+              "label": "¿Escape involuntario?",
+              "type": "checkbox"
             },
             {
               "key": "activity",
-              "type": "text",
-              "label": "Actividad al escape"
+              "label": "Actividad al escape",
+              "type": "text"
             }
           ],
           "defaultRows": [
             {
-              "leak": false,
               "time": "07:30",
-              "urgency": "0 (Sin urgencia)",
-              "voidVol": 350,
-              "activity": "Reposo al despertar",
               "intakeVol": 300,
-              "intakeType": "Café con leche"
+              "intakeType": "Café con leche",
+              "voidVol": 350,
+              "urgency": "0 (Sin urgencia)",
+              "leak": false,
+              "activity": "Reposo al despertar"
             },
             {
-              "leak": true,
               "time": "11:15",
-              "urgency": "1 (Leve)",
-              "voidVol": 200,
-              "activity": "Subiendo escaleras",
               "intakeVol": 500,
-              "intakeType": "Agua mineral"
-            },
-            {
-              "leak": true,
-              "time": "15:45",
-              "urgency": "2 (Moderada)",
-              "voidVol": 250,
-              "activity": "Tos repetida",
-              "intakeVol": 450,
-              "intakeType": "Infusión / Té verde"
-            },
-            {
-              "leak": true,
-              "time": "19:30",
+              "intakeType": "Agua mineral",
+              "voidVol": 200,
               "urgency": "1 (Leve)",
-              "voidVol": 300,
-              "activity": "Cargando compras",
+              "leak": true,
+              "activity": "Subiendo escaleras"
+            },
+            {
+              "time": "15:45",
+              "intakeVol": 450,
+              "intakeType": "Infusión / Té verde",
+              "voidVol": 250,
+              "urgency": "2 (Moderada)",
+              "leak": true,
+              "activity": "Tos repetida"
+            },
+            {
+              "time": "19:30",
               "intakeVol": 700,
-              "intakeType": "Agua con limón"
+              "intakeType": "Agua con limón",
+              "voidVol": 300,
+              "urgency": "1 (Leve)",
+              "leak": true,
+              "activity": "Cargando compras"
             }
           ]
         },
         {
           "id": "sec_consent_upload",
+          "title": "Consentimiento Informado & Archivos Adjuntos",
           "icon": "fa-file-signature",
           "type": "file_attachment",
-          "title": "Consentimiento Informado & Archivos Adjuntos",
+          "legalScope": "Autorización para palpación intracavitaria, biofeedback y electroestimulación.",
           "fields": [
             {
               "id": "consentStatus",
-              "type": "select",
               "label": "Estado Médico-Legal",
+              "type": "select",
               "options": [
                 {
                   "label": "Firmado en consulta presencial",
@@ -548,51 +641,51 @@ export const PELVI_EVAL_V3_PRESET = {
             },
             {
               "id": "consent_date",
-              "type": "date",
               "label": "Fecha de Firma",
+              "type": "date",
               "defaultValue": "2026-10-22"
             }
-          ],
-          "legalScope": "Autorización para palpación intracavitaria, biofeedback y electroestimulación."
+          ]
         }
-      ],
-      "stepNumber": 1,
-      "description": "Comorbilidades, cuestionarios validados (ICIQ-UI SF, Bristol), diario miccional y consentimiento informado."
+      ]
     },
     {
       "id": "stage_exam",
+      "stepNumber": 2,
       "title": "Examen Físico Funcional & Perineal",
+      "description": "Evaluación abdominopélvica, esquema PERFECT (Laycock), diástasis y visor 3D anatómico.",
       "sections": [
         {
           "id": "sec_abdomino_pelvic",
-          "icon": "fa-child-reaching",
           "title": "Evaluación Abdominopélvica & Sinergia Diafragmática",
+          "icon": "fa-child-reaching",
+          "columns": 4,
           "fields": [
             {
               "id": "diastasis_supra",
-              "step": "0.1",
-              "type": "number",
               "label": "Diástasis Supraumbilical (cm)",
+              "type": "number",
+              "step": "0.1",
               "defaultValue": 2.5
             },
             {
               "id": "diastasis_umbilical",
-              "step": "0.1",
-              "type": "number",
               "label": "Diástasis Umbilical (cm)",
+              "type": "number",
+              "step": "0.1",
               "defaultValue": 2
             },
             {
               "id": "diastasis_infra",
-              "step": "0.1",
-              "type": "number",
               "label": "Diástasis Infraumbilical (cm)",
+              "type": "number",
+              "step": "0.1",
               "defaultValue": 1.2
             },
             {
               "id": "valsalva_response",
-              "type": "select",
               "label": "Respuesta al Esfuerzo / Maniobra de Valsalva",
+              "type": "select",
               "options": [
                 {
                   "label": "Incompetente (abombamiento perineal y escape)",
@@ -607,20 +700,54 @@ export const PELVI_EVAL_V3_PRESET = {
                   "value": "inverted"
                 }
               ],
-              "defaultValue": "incompetent"
+              "defaultValue": "incompetent",
+              "colSpan": 4
+            },
+            {
+              "id": "postural_evaluation",
+              "label": "Evaluación Postural & Estática Lumbo-Pélvica",
+              "type": "textarea",
+              "placeholder": "Registrá hallazgos posturales, hiperlordosis lumbar, anteversión pélvica, apoyo podal, etc...",
+              "defaultValue": "",
+              "colSpan": 4
+            },
+            {
+              "id": "caufriez_test",
+              "label": "Test de Caufriez (Competencia Abdominal)",
+              "type": "select",
+              "options": [
+                {
+                  "label": "Negativo (Normotónico / Reflejo Conservado)",
+                  "value": "negative"
+                },
+                {
+                  "label": "Positivo (Incompetente / Hipotonía Abdominal)",
+                  "value": "positive"
+                }
+              ],
+              "defaultValue": "negative",
+              "colSpan": 2
+            },
+            {
+              "id": "caufriez_notes",
+              "label": "Observaciones Test de Caufriez",
+              "type": "text",
+              "placeholder": "Déficit de coactivación del transverso profundo, etc...",
+              "defaultValue": "",
+              "colSpan": 2
             }
-          ],
-          "columns": 4
+          ]
         },
         {
           "id": "sec_oxford_scale",
-          "icon": "fa-hand-dots",
           "title": "Fuerza Muscular del Suelo Pélvico (Escala de Oxford Modificada)",
+          "icon": "fa-hand-dots",
+          "columns": 1,
           "fields": [
             {
               "id": "oxfordGrade",
-              "type": "select",
               "label": "Grado Oxford Basal",
+              "type": "select",
               "options": [
                 {
                   "label": "Grado 0: Sin contracción perceptible",
@@ -649,66 +776,83 @@ export const PELVI_EVAL_V3_PRESET = {
               ],
               "defaultValue": 3
             }
-          ],
-          "columns": 1
+          ]
         },
         {
           "id": "sec_perfect_scheme",
+          "title": "Palpación Intracavitaria: Esquema PERFECT (Laycock)",
           "icon": "fa-hand-holding-medical",
           "type": "score_card",
-          "title": "Palpación Intracavitaria: Esquema PERFECT (Laycock)",
+          "scoreId": "perfect_power",
+          "scoreName": "Power Oxford Basal",
+          "maxScore": 5,
+          "columns": 4,
           "fields": [
             {
               "id": "perfect_p",
               "key": "power",
-              "max": 5,
-              "min": 0,
-              "type": "number",
               "label": "P - Power (Escala Oxford 0-5)",
+              "type": "number",
+              "min": 0,
+              "max": 5,
               "defaultValue": 3
             },
             {
               "id": "perfect_e",
               "key": "endurance",
-              "max": 10,
-              "min": 0,
-              "type": "number",
               "label": "E - Endurance (Resistencia en segundos)",
+              "type": "number",
+              "min": 0,
+              "max": 10,
               "defaultValue": 6
             },
             {
               "id": "perfect_r",
               "key": "repetitions",
-              "max": 10,
-              "min": 0,
-              "type": "number",
               "label": "R - Repetitions (Repeticiones mantenidas)",
+              "type": "number",
+              "min": 0,
+              "max": 10,
               "defaultValue": 4
             },
             {
               "id": "perfect_f",
               "key": "fast",
-              "max": 10,
-              "min": 0,
-              "type": "number",
               "label": "F - Fast (Contracciones rápidas de 1s)",
+              "type": "number",
+              "min": 0,
+              "max": 10,
               "defaultValue": 5
             }
-          ],
-          "columns": 4,
-          "scoreId": "perfect_power",
-          "maxScore": 5,
-          "scoreName": "Power Oxford Basal"
+          ]
         },
         {
           "id": "sec_popq",
-          "icon": "fa-layer-group",
           "title": "Estadificación de Prolapso (POP-Q Simplificado)",
+          "icon": "fa-layer-group",
+          "columns": 3,
           "fields": [
             {
-              "id": "popq_anterior",
+              "id": "popq_has_prolapse",
+              "label": "Estado de Prolapso de Órganos Pélvicos",
               "type": "select",
+              "options": [
+                {
+                  "label": "Sin Prolapso (Examen normal / Piso pélvico continente)",
+                  "value": "none"
+                },
+                {
+                  "label": "Con Prolapso (Requiere estadificación POP-Q)",
+                  "value": "prolapse"
+                }
+              ],
+              "defaultValue": "none",
+              "colSpan": 3
+            },
+            {
+              "id": "popq_anterior",
               "label": "Pared Anterior (Cistocele)",
+              "type": "select",
               "options": [
                 {
                   "label": "Estadio 0 (Sin descenso)",
@@ -727,12 +871,17 @@ export const PELVI_EVAL_V3_PRESET = {
                   "value": "III"
                 }
               ],
-              "defaultValue": "I"
+              "defaultValue": "0",
+              "dependsOn": {
+                "fieldId": "popq_has_prolapse",
+                "operator": "equals",
+                "value": "prolapse"
+              }
             },
             {
               "id": "popq_apical",
-              "type": "select",
               "label": "Compartimento Apical (Útero/Cúpula)",
+              "type": "select",
               "options": [
                 {
                   "label": "Estadio 0 (Normal)",
@@ -747,12 +896,17 @@ export const PELVI_EVAL_V3_PRESET = {
                   "value": "II"
                 }
               ],
-              "defaultValue": "0"
+              "defaultValue": "0",
+              "dependsOn": {
+                "fieldId": "popq_has_prolapse",
+                "operator": "equals",
+                "value": "prolapse"
+              }
             },
             {
               "id": "popq_posterior",
-              "type": "select",
               "label": "Pared Posterior (Rectocele)",
+              "type": "select",
               "options": [
                 {
                   "label": "Estadio 0 (Normal)",
@@ -767,239 +921,356 @@ export const PELVI_EVAL_V3_PRESET = {
                   "value": "II"
                 }
               ],
-              "defaultValue": "I"
+              "defaultValue": "0",
+              "dependsOn": {
+                "fieldId": "popq_has_prolapse",
+                "operator": "equals",
+                "value": "prolapse"
+              }
+            },
+            {
+              "id": "popq_notes",
+              "label": "Observaciones Clínicas / POP-Q",
+              "type": "textarea",
+              "placeholder": "Detallá sintomatología de bulto, pesantez, reducción manual...",
+              "defaultValue": "",
+              "colSpan": 3,
+              "dependsOn": {
+                "fieldId": "popq_has_prolapse",
+                "operator": "equals",
+                "value": "prolapse"
+              }
             }
-          ],
-          "columns": 3
+          ]
         },
         {
           "id": "sec_3d_anatomy",
+          "title": "Visor 3D Anatómico Interactivo & Cartografía Perineal",
           "icon": "fa-cubes",
           "type": "anatomy_3d_viewer",
-          "title": "Visor 3D Anatómico Interactivo & Cartografía Perineal",
           "config": {
+            "specialtyCode": "PELVIC_FLOOR",
+            "modelUrl": "/assets/models/body_human.glb",
             "camera": {
-              "fov": 45,
+              "position": {
+                "x": 0,
+                "y": 0.3,
+                "z": 2.2
+              },
               "target": {
                 "x": 0,
                 "y": 0,
                 "z": 0
               },
-              "position": {
-                "x": 0,
-                "y": 0.3,
-                "z": 2.2
-              }
+              "fov": 45
             },
-            "modelUrl": "/assets/models/body_human.glb",
             "structures": [
               {
-                "label": "M. Pubococcígeo Izquierdo",
                 "meshId": "Pubococcygeus muscle.l",
+                "label": "M. Pubococcígeo Izquierdo",
                 "evalType": "OXFORD"
               },
               {
-                "label": "M. Pubococcígeo Derecho",
                 "meshId": "Pubococcygeus muscle.r",
+                "label": "M. Pubococcígeo Derecho",
                 "evalType": "OXFORD"
               },
               {
-                "label": "M. Iliococcígeo Izquierdo",
                 "meshId": "Iliococcygeus muscle.l",
+                "label": "M. Iliococcígeo Izquierdo",
                 "evalType": "OXFORD"
               },
               {
-                "label": "M. Iliococcígeo Derecho",
                 "meshId": "Iliococcygeus muscle.r",
+                "label": "M. Iliococcígeo Derecho",
                 "evalType": "OXFORD"
               },
               {
-                "label": "M. Puborrectal (Cincha Urogenital)",
                 "meshId": "Puborectalis muscle",
+                "label": "M. Puborrectal (Cincha Urogenital)",
                 "evalType": "OXFORD"
               },
               {
-                "label": "Esfínter Uretra / Compresor Uretral",
                 "meshId": "Urethral sphincter",
+                "label": "Esfínter Uretra / Compresor Uretral",
                 "evalType": "OXFORD"
               }
-            ],
-            "specialtyCode": "PELVIC_FLOOR"
+            ]
           }
         }
-      ],
-      "stepNumber": 2,
-      "description": "Evaluación abdominopélvica, esquema PERFECT (Laycock), diástasis y visor 3D anatómico."
+      ]
     },
     {
       "id": "stage_treatment",
+      "stepNumber": 3,
       "title": "Plan de Tratamiento & Modalidades",
+      "description": "Prescripciones estandarizadas (Kegel, electro, biofeedback) y constructor de modalidades ad-hoc.",
       "sections": [
         {
+          "id": "sec_session_log",
+          "title": "Bitácora de Sesión Kinésica & Plan de Trabajo",
+          "icon": "fa-clipboard-list",
+          "columns": 3,
+          "fields": [
+            {
+              "id": "session_number",
+              "label": "Número de Sesión",
+              "type": "number",
+              "defaultValue": 1,
+              "colSpan": 1
+            },
+            {
+              "id": "session_date",
+              "label": "Fecha de la Sesión",
+              "type": "date",
+              "defaultValue": "2026-11-14",
+              "colSpan": 1
+            },
+            {
+              "id": "patient_tolerance",
+              "label": "Tolerancia del Paciente",
+              "type": "select",
+              "options": [
+                {
+                  "label": "Excelente",
+                  "value": "excelente"
+                },
+                {
+                  "label": "Buena",
+                  "value": "buena"
+                },
+                {
+                  "label": "Regular / Fatiga moderada",
+                  "value": "regular"
+                },
+                {
+                  "label": "Mala / Molestia o dolor",
+                  "value": "mala"
+                }
+              ],
+              "defaultValue": "buena",
+              "colSpan": 1
+            },
+            {
+              "id": "worked_in_session",
+              "label": "Lo trabajado en esta sesión",
+              "type": "textarea",
+              "placeholder": "Detallá las técnicas, ejercicios, cargas y respuesta del paciente durante esta consulta...",
+              "defaultValue": "Educación en activación abdominoperineal sin compensaciones. Biofeedback EMG para toma de conciencia.",
+              "colSpan": 3
+            },
+            {
+              "id": "next_session_plan",
+              "label": "Lo próximo a trabajar",
+              "type": "textarea",
+              "placeholder": "Objetivos, progresiones de carga o modificaciones terapéuticas para la siguiente cita...",
+              "defaultValue": "Progresar contracciones en bipedestación activa e integrar cono vaginal liviano.",
+              "colSpan": 3
+            }
+          ]
+        },
+        {
           "id": "sec_modalities",
+          "title": "Modalidades Terapéuticas Estandarizadas",
           "icon": "fa-wand-magic-sparkles",
           "type": "treatment_builder",
-          "title": "Modalidades Terapéuticas Estandarizadas",
           "standardOptions": [
             {
               "id": "kegel",
               "code": "kegel",
               "kind": "STANDARD_MODALITY",
               "name": "Cinesiterapia del Suelo Pélvico (Kegel)",
+              "category": "Cinesiterapia",
               "fields": [
                 {
                   "key": "kegelContract",
-                  "type": "number",
                   "label": "Contracción (s)",
+                  "type": "number",
                   "defaultValue": 5
                 },
                 {
                   "key": "kegelRest",
-                  "type": "number",
                   "label": "Reposo (s)",
+                  "type": "number",
                   "defaultValue": 10
                 },
                 {
                   "key": "kegelSets",
-                  "type": "number",
                   "label": "Series al día",
+                  "type": "number",
                   "defaultValue": 3
                 }
               ],
-              "checked": true,
-              "category": "Cinesiterapia",
-              "frequency": "Diario"
+              "frequency": "Diario",
+              "checked": true
             },
             {
               "id": "electro",
               "code": "electro",
               "kind": "STANDARD_MODALITY",
               "name": "Electroestimulación Uroginecológica",
+              "category": "Electroterapia",
               "fields": [
                 {
                   "key": "electroHz",
-                  "type": "number",
                   "label": "Frecuencia (Hz)",
+                  "type": "number",
                   "defaultValue": 35
                 },
                 {
                   "key": "electroUs",
-                  "type": "number",
                   "label": "Ancho de Pulso (µs)",
+                  "type": "number",
                   "defaultValue": 250
                 },
                 {
                   "key": "electroMin",
-                  "type": "number",
                   "label": "Duración (min)",
+                  "type": "number",
                   "defaultValue": 20
                 }
               ],
-              "checked": true,
-              "category": "Electroterapia",
-              "frequency": "2 a 3 sesiones/semana"
+              "frequency": "2 a 3 sesiones/semana",
+              "checked": true
             },
             {
               "id": "biofeedback",
               "code": "biofeedback",
               "kind": "STANDARD_MODALITY",
               "name": "Biofeedback EMG de Piso Pélvico",
-              "checked": true,
               "category": "Biofeedback",
+              "dosageParameters": "EMG intracavitario / Objetivo reposo ≤ 2µV, pico contracción ≥ 18µV",
               "frequency": "1 a 2 sesiones/semana",
-              "dosageParameters": "EMG intracavitario / Objetivo reposo ≤ 2µV, pico contracción ≥ 18µV"
+              "checked": true
             },
             {
               "id": "home_kegel",
               "code": "home_kegel",
               "kind": "STANDARD_MODALITY",
               "name": "Pauta Domiciliaria / Conos Vaginales",
-              "checked": true,
               "category": "Domiciliario",
+              "dosageParameters": "Cono vaginal #2 (35g) 10 min en bipedestación activa",
               "frequency": "Diario en domicilio",
-              "dosageParameters": "Cono vaginal #2 (35g) 10 min en bipedestación activa"
+              "checked": true
             }
           ],
           "customTreatmentsDefault": [
             {
               "id": "tx-1",
-              "goal": "Incrementar viscoelasticidad, elastina y desensibilizar foco de fibrosis doloroso.",
-              "zone": "Cicatriz de episiotomía y ligamento sacroespinoso",
               "title": "Diatermia profunda / Radiofrecuencia (Tecarterapia pelviana)",
-              "category": "Tecnología Electrofísica / Diatermia",
-              "homeCare": "Evitar esfuerzos con Valsalva 24h posteriores.",
-              "frequency": "1 sesión por semana (4 sesiones totales)",
               "technique": "Radiofrecuencia capacitiva y resistiva intracavitaria",
-              "parameters": "448 kHz, Modo Capacitivo 40% (10m) + Resistivo 30% (8m)"
+              "category": "Tecnología Electrofísica / Diatermia",
+              "zone": "Cicatriz de episiotomía y ligamento sacroespinoso",
+              "parameters": "448 kHz, Modo Capacitivo 40% (10m) + Resistivo 30% (8m)",
+              "frequency": "1 sesión por semana (4 sesiones totales)",
+              "goal": "Incrementar viscoelasticidad, elastina y desensibilizar foco de fibrosis doloroso.",
+              "homeCare": "Evitar esfuerzos con Valsalva 24h posteriores."
             }
           ]
         }
-      ],
-      "stepNumber": 3,
-      "description": "Prescripciones estandarizadas (Kegel, electro, biofeedback) y constructor de modalidades ad-hoc."
+      ]
     },
     {
       "id": "stage_evolution",
+      "stepNumber": 4,
       "title": "Evolución, SOAP & Analítica Visual",
+      "description": "Notas SOAP estructuradas, radar biomecánico y curva de descenso ICIQ-UI SF.",
       "sections": [
         {
           "id": "sec_soap",
-          "icon": "fa-clipboard-check",
           "title": "Evolución Clínica Estructurada (Estándar SOAP)",
+          "icon": "fa-clipboard-check",
+          "columns": 2,
           "fields": [
             {
               "id": "soap_s",
-              "type": "textarea",
               "label": "S - Subjetivo (Sensaciones y reporte semanal del paciente)",
+              "type": "textarea",
               "defaultValue": "Paciente refiere franca mejoría. Solo 1 escape leve al estornudar fuerte. Sin pesadez ni dolor perineal."
             },
             {
               "id": "soap_o",
-              "type": "textarea",
               "label": "O - Objetivo (Reevaluación PERFECT, Biofeedback & Diástasis)",
+              "type": "textarea",
               "defaultValue": "Oxford Grado 3 (+1 respecto al basal). Sostiene 7 segundos continuos. Diástasis supraumbilical se reduce a 2.1 cm."
             },
             {
               "id": "soap_a",
-              "type": "textarea",
               "label": "A - Análisis / Apreciación Diagnóstica",
+              "type": "textarea",
               "defaultValue": "Evolución favorable. Reducción clínica del 65% en severidad de IUE. Cicatriz perineal eutrófica e indolora."
             },
             {
               "id": "soap_p",
-              "type": "textarea",
               "label": "P - Plan / Progresión de Cargas & Próxima Cita",
+              "type": "textarea",
               "defaultValue": "Progresar contracciones en bipedestación activa con impacto leve. Añadir cono vaginal #3 (50g). Cita en 7 días."
+            },
+            {
+              "id": "pgi_improvement",
+              "label": "Escala PGI-I (Impresión Clínica Global de Mejoría)",
+              "type": "select",
+              "options": [
+                {
+                  "label": "1 - Muchísimo mejor",
+                  "value": "1 - Muchísimo mejor"
+                },
+                {
+                  "label": "2 - Mucho mejor",
+                  "value": "2 - Mucho mejor"
+                },
+                {
+                  "label": "3 - Un poco mejor",
+                  "value": "3 - Un poco mejor"
+                },
+                {
+                  "label": "4 - Sin cambios",
+                  "value": "4 - Sin cambios"
+                },
+                {
+                  "label": "5 - Un poco peor",
+                  "value": "5 - Un poco peor"
+                },
+                {
+                  "label": "6 - Mucho peor",
+                  "value": "6 - Mucho peor"
+                },
+                {
+                  "label": "7 - Muchísimo peor",
+                  "value": "7 - Muchísimo peor"
+                }
+              ],
+              "defaultValue": "2 - Mucho mejor",
+              "colSpan": 2
             }
-          ],
-          "columns": 2
+          ]
         },
         {
           "id": "sec_charts",
+          "title": "Gráficos Biomecánicos & Curvas de Recuperación",
           "icon": "fa-chart-pie",
           "type": "charts_dashboard",
-          "title": "Gráficos Biomecánicos & Curvas de Recuperación",
           "charts": [
             {
               "id": "radar_perfect",
               "type": "radar",
               "title": "Radar Biomecánico PERFECT (Basal vs Actual)",
-              "scaleMax": 10,
-              "scaleMin": 0,
               "dimensions": [
                 "Power (Fuerza)",
                 "Endurance (Resistencia)",
                 "Repetitions (Repeticiones)",
                 "Fast (Rápidas)",
                 "Elevación Refleja"
-              ]
+              ],
+              "scaleMin": 0,
+              "scaleMax": 10
             },
             {
               "id": "line_iciq",
               "type": "line",
               "title": "Curva de Descenso ICIQ-UI SF (0 a 21)",
-              "scaleMax": 21,
               "scaleMin": 0,
+              "scaleMax": 21,
               "timeline": [
                 "Semana 0",
                 "Semana 2",
@@ -1009,13 +1280,7 @@ export const PELVI_EVAL_V3_PRESET = {
             }
           ]
         }
-      ],
-      "stepNumber": 4,
-      "description": "Notas SOAP estructuradas, radar biomecánico y curva de descenso ICIQ-UI SF."
+      ]
     }
-  ],
-  "version": "2.4.0",
-  "specialty": "Uroginecología, Urología & Coloproctología",
-  "templateId": "tpl_pelvic_floor_v3",
-  "description": "Plantilla clínica integral de Piso Pélvico con anamnesis obstétrica/urológica, ICIQ-UI SF, Bristol, diario miccional, esquema PERFECT, visor 3D anatómico, modalidades de tratamiento y curvas evolutivas."
-} as any;
+  ]
+};
