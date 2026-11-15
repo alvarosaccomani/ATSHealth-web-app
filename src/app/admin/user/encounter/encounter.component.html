@@ -4,7 +4,7 @@
   (onSave)="saveConsultation()"
   (onSign)="signConsultation()"
   (sessionSelect)="loadEncounter($event)"
-  (onPrint)="clinicalReportService.openReport()"
+  (onPrint)="openLiveClinicalReport()"
 />
 <app-stage-bar [(currentStage)]="activeStage" [customStages]="stageBarItems()" />
 

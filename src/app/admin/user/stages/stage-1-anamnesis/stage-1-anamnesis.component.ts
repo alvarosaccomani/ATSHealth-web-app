@@ -420,6 +420,18 @@ export class Stage1AnamnesisComponent {
     return {
       consentStatus: this.consentStatus(),
       obstetricPhase: this.obstetricPhase(),
+      otherComorbidities: this.otherComorbidities(),
+      surgeries: {
+        hasSurgeries: this.hasSurgeries(),
+        detail: this.surgeriesDetail(),
+      },
+      sexualHistory: {
+        activity: this.sexualActivity(),
+        isActive: this.isSexualActive(),
+        painEva: this.sexualPainEva(),
+        dyspareuniaLocation: this.dyspareuniaLocation(),
+        swabTest: this.swabTest(),
+      },
       obstetricHistory: this.isFemale()
         ? {
             gestas: this.gestas(),
@@ -454,6 +466,24 @@ export class Stage1AnamnesisComponent {
     if (!data) return;
     if (data['consentStatus']) this.consentStatus.set(data['consentStatus']);
     if (data['obstetricPhase']) this.obstetricPhase.set(data['obstetricPhase']);
+    if (typeof data['otherComorbidities'] === 'string') {
+      this.otherComorbidities.set(data['otherComorbidities']);
+    }
+    if (data['surgeries']) {
+      if (typeof data['surgeries'].hasSurgeries === 'boolean') {
+        this.hasSurgeries.set(data['surgeries'].hasSurgeries);
+      }
+      if (typeof data['surgeries'].detail === 'string') {
+        this.surgeriesDetail.set(data['surgeries'].detail);
+      }
+    }
+    if (data['sexualHistory']) {
+      const sh = data['sexualHistory'];
+      if (typeof sh.activity === 'string') this.sexualActivity.set(sh.activity);
+      if (typeof sh.painEva === 'number' || sh.painEva === null) this.sexualPainEva.set(sh.painEva);
+      if (typeof sh.dyspareuniaLocation === 'string') this.dyspareuniaLocation.set(sh.dyspareuniaLocation);
+      if (typeof sh.swabTest === 'string') this.swabTest.set(sh.swabTest);
+    }
     if (data['obstetricHistory']) {
       const obs = data['obstetricHistory'];
       if (typeof obs.gestas === 'number') this.gestas.set(obs.gestas);

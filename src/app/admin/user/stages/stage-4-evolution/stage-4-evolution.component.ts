@@ -33,6 +33,21 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
   // Estado del mensaje de confirmación
   readonly isCompleted = signal<boolean>(false);
 
+  // Notas de Evolución SOAP & PGI-I
+  readonly soapSubjective = signal<string>(
+    'La paciente refiere disminución del número de escapes: sólo 1 episodio leve al toser fuerte en el gimnasio. Manifiesta mayor confianza para subir escaleras sin sensación de pesadez.'
+  );
+  readonly soapObjective = signal<string>(
+    'Oxford sube a Grado 3 (contracción moderada con elevación evidente). Sostiene 7 segundos (E:7). Reclutamiento pico en biofeedback EMG alcanza 16.5 µV con descenso a reposo en 1.2 segundos.'
+  );
+  readonly soapAnalysis = signal<string>(
+    'Evolución clínica altamente favorable. Disminución del 60% en la severidad sintomática de IUE. Cicatriz perineal ya indolora (EVA 1/10). Inhibición de sinergias parásitas en un 80%.'
+  );
+  readonly soapPlan = signal<string>(
+    'Progresar ejercicios de Kegel a posición de bipedestación y marcha con impacto leve. Añadir cono vaginal #3 (50g) x 10 min. Mantener sesión semanal de tecarterapia.'
+  );
+  readonly pgiImprovement = signal<string>('1 - Mucho mejor / Alivio notable');
+
   ngAfterViewInit(): void {
     // Delay de 50ms para asegurar que el DOM del layout esté completamente renderizado
     setTimeout(() => {
@@ -186,6 +201,13 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
 
   getData(): Record<string, any> {
     return {
+      soap: {
+        subjective: this.soapSubjective(),
+        objective: this.soapObjective(),
+        analysis: this.soapAnalysis(),
+        plan: this.soapPlan(),
+        pgiImprovement: this.pgiImprovement(),
+      },
       isCompleted: this.isCompleted(),
       evolutionDate: new Date().toISOString(),
     };
@@ -193,6 +215,14 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
 
   hydrateData(data: Record<string, any>): void {
     if (!data) return;
+    if (data['soap']) {
+      const s = data['soap'];
+      if (typeof s.subjective === 'string') this.soapSubjective.set(s.subjective);
+      if (typeof s.objective === 'string') this.soapObjective.set(s.objective);
+      if (typeof s.analysis === 'string') this.soapAnalysis.set(s.analysis);
+      if (typeof s.plan === 'string') this.soapPlan.set(s.plan);
+      if (typeof s.pgiImprovement === 'string') this.pgiImprovement.set(s.pgiImprovement);
+    }
     if (typeof data['isCompleted'] === 'boolean') {
       this.isCompleted.set(data['isCompleted']);
     }

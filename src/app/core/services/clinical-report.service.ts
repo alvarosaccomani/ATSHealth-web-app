@@ -29,9 +29,10 @@ export class ClinicalReportService {
   /**
    * @description Abre el informe médico consolidando los datos actuales de la clínica, paciente y encuentro.
    * @param targetEncounter Opcional. Si se omite, toma el encuentro activo en memoria.
+   * @param liveDataOverride Opcional. Datos consolidados en caliente desde el formulario activo.
    */
-  openReport(targetEncounter?: EncounterInterface | null): void {
-    const report = this.buildReportData(targetEncounter);
+  openReport(targetEncounter?: EncounterInterface | null, liveDataOverride?: Record<string, any>): void {
+    const report = this.buildReportData(targetEncounter, liveDataOverride);
     if (report) {
       this.activeReportData.set(report);
       this.isReportModalOpen.set(true);
@@ -55,9 +56,12 @@ export class ClinicalReportService {
   }
 
   /**
-   * @description Ensambla el modelo consolidado ClinicalReportInterface a partir de los servicios de dominio.
+   * @description Ensambla el modelo consolidado ClinicalReportInterface a partir de los servicios de dominio o datos en caliente.
    */
-  buildReportData(targetEncounter?: EncounterInterface | null): ClinicalReportInterface | null {
+  buildReportData(
+    targetEncounter?: EncounterInterface | null,
+    liveDataOverride?: Record<string, any>
+  ): ClinicalReportInterface | null {
     const cmp = this.companyContext.activeCompany();
     const pat = this.patientsService.activePatient();
     const enc = targetEncounter ?? this.encountersService.activeEncounter();
@@ -97,16 +101,21 @@ export class ClinicalReportService {
       ? `Lic. ${user.usr_name || ''} ${user.usr_surname || ''}`.trim()
       : 'Lic. Profesional';
 
-    const rawFormData = enc?.encounter_data?.encd_formdata || {};
+    const rawFormData = liveDataOverride?.['formData'] ?? (enc?.encounter_data?.encd_formdata || {});
     const metaSnapshot = rawFormData['_meta'];
 
+    const currentSessionNum =
+      liveDataOverride?.['formData']?.['treatment_plan']?.currentSession?.number ||
+      enc?.enc_number ||
+      1;
+
     const metadata: ClinicalReportMetadata = {
-      encUuid: enc?.enc_uuid || '',
-      sessionNumber: enc?.enc_number || 1,
+      encUuid: enc?.enc_uuid || 'BORRADOR-SESION',
+      sessionNumber: currentSessionNum,
       consultDate: enc?.enc_date
         ? String(enc.enc_date).split('T')[0]
         : new Date().toISOString().split('T')[0],
-      consultReason: enc?.enc_reason || null,
+      consultReason: enc?.enc_reason || rawFormData['consultReason'] || null,
       consultGoal: rawFormData['consultGoal'] || null,
       status: enc?.enc_status || 'IN_PROGRESS',
       templateCode: metaSnapshot?.tpl_code || tpl?.tpl_code || 'PELVI_EVAL',
@@ -118,19 +127,26 @@ export class ClinicalReportService {
     };
 
     // 4. Modalidades de Tratamiento
-    const treatments: ClinicalReportTreatmentItem[] = (enc?.treatments || []).map((t) => ({
-      name: t.enctr_name,
-      dosageParameters: t.enctr_dosageparameters,
-      homePrescription: t.enctr_homeprescription || null,
-      targetZone: t.enctr_targetzone || null,
-    }));
+    const treatments: ClinicalReportTreatmentItem[] = liveDataOverride?.['treatments']
+      ? liveDataOverride['treatments']
+      : (enc?.treatments || []).map((t) => ({
+          name: t.enctr_name,
+          dosageParameters: t.enctr_dosageparameters,
+          homePrescription: t.enctr_homeprescription || null,
+          targetZone: t.enctr_targetzone || null,
+        }));
+
+    const calculatedScores = {
+      ...(enc?.encounter_data?.encd_calculatedscores || {}),
+      ...(liveDataOverride?.['calculatedScores'] || {}),
+    };
 
     return {
       header,
       patient,
       metadata,
       formData: rawFormData,
-      calculatedScores: enc?.encounter_data?.encd_calculatedscores || {},
+      calculatedScores,
       treatments,
       generatedAt: new Date().toISOString(),
     };

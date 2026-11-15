@@ -308,6 +308,55 @@ export class EncounterComponent implements OnInit {
     this.toast.info(`Cargada Sesión #${encounter.enc_number || 1}`);
   }
 
+  /**
+   * @description Abre el informe clínico médico incorporando en caliente los datos activos de los 4 stages.
+   */
+  openLiveClinicalReport(): void {
+    const sticky = this.stickyBar()?.getData();
+    const s1 = this.stage1()?.getData();
+    const s2 = this.stage2()?.getData();
+    const s3 = this.stage3()?.getData();
+    const s4 = this.stage4()?.getData();
+    const treatments = this.stage3()?.getTreatmentsPayload() || [];
+
+    const rawFormData = {
+      anamnesis: s1,
+      physical_exam: s2,
+      treatment_plan: s3,
+      evolution: s4,
+      dynamic_fields: this.dynamicData(),
+      consultReason: sticky?.['consultReason'],
+      consultJob: sticky?.['consultJob'],
+      consultGoal: sticky?.['consultGoal'],
+    };
+
+    const calculatedScores = {
+      iciq_score: s1?.['iciq']?.score ?? null,
+      iciq_severity: s1?.['iciq']?.severity ?? null,
+      oxford_grade: s2?.['oxfordGrade'] ?? null,
+      perfect_power: s2?.['perfect']?.power ?? null,
+      bristol_type: s1?.['bristol']?.selectedType ?? null,
+      popq_stage: s2?.['prolapse']?.globalStage ?? null,
+      caufriez_test: s2?.['posture']?.caufriez ?? null,
+      avg_void_24h: s1?.['diary']?.totals?.avgVoidsDay ?? null,
+      total_leaks_3days: s1?.['diary']?.totals?.totalLeaks ?? null,
+      pgi_improvement: s4?.['soap']?.pgiImprovement ?? null,
+    };
+
+    const treatmentItems = treatments.map((t) => ({
+      name: t.enctr_name,
+      dosageParameters: t.enctr_dosageparameters,
+      homePrescription: t.enctr_homeprescription || null,
+      targetZone: t.enctr_targetzone || null,
+    }));
+
+    this.clinicalReportService.openReport(null, {
+      formData: rawFormData,
+      calculatedScores,
+      treatments: treatmentItems,
+    });
+  }
+
   saveConsultation(isCompleted: boolean = false): void {
     const activeCmp = this.companyContext.activeCompany();
     const activePat = this.patientsService.activePatient();
@@ -343,6 +392,7 @@ export class EncounterComponent implements OnInit {
       treatment_plan: s3,
       evolution: s4,
       dynamic_fields: this.dynamicData(),
+      consultReason: sticky?.['consultReason'],
       consultJob: sticky?.['consultJob'],
       consultGoal: sticky?.['consultGoal'],
     };
@@ -353,6 +403,11 @@ export class EncounterComponent implements OnInit {
       oxford_grade: s2?.['oxfordGrade'] ?? null,
       perfect_power: s2?.['perfect']?.power ?? null,
       bristol_type: s1?.['bristol']?.selectedType ?? null,
+      popq_stage: s2?.['prolapse']?.globalStage ?? null,
+      caufriez_test: s2?.['posture']?.caufriez ?? null,
+      avg_void_24h: s1?.['diary']?.totals?.avgVoidsDay ?? null,
+      total_leaks_3days: s1?.['diary']?.totals?.totalLeaks ?? null,
+      pgi_improvement: s4?.['soap']?.pgiImprovement ?? null,
     };
 
     const activeTpl = this.templatesService.activeTemplate();

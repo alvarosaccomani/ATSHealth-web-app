@@ -178,7 +178,7 @@
           }
 
           <!-- 4. Scores Validados Destacados (Si Aplica) -->
-          @if (report()?.calculatedScores?.['iciq_score'] !== undefined || report()?.calculatedScores?.['oxford_grade'] !== undefined || report()?.calculatedScores?.['bristol_type'] !== undefined) {
+          @if (report()?.calculatedScores?.['iciq_score'] !== undefined || report()?.calculatedScores?.['oxford_grade'] !== undefined || report()?.calculatedScores?.['bristol_type'] !== undefined || report()?.calculatedScores?.['popq_stage'] || report()?.calculatedScores?.['caufriez_test'] || report()?.calculatedScores?.['avg_void_24h'] !== undefined) {
             <div class="space-y-2">
               <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider print:text-black flex items-center gap-1.5">
                 <i class="fa-solid fa-chart-simple text-brand-600 dark:text-brand-400 print:text-black text-xs"></i>
@@ -231,6 +231,148 @@
                     <p class="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5">
                       Consistencia Fecal
                     </p>
+                  </div>
+                }
+
+                @if (report()?.calculatedScores?.['popq_stage']) {
+                  <div class="p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900">
+                    <span class="text-[10px] font-bold text-rose-700 dark:text-rose-300 block">POP-Q Simplificado</span>
+                    <span class="text-xs font-black text-rose-900 dark:text-rose-100 block truncate" [title]="report()?.calculatedScores?.['popq_stage']">
+                      {{ report()?.calculatedScores?.['popq_stage'] }}
+                    </span>
+                    <p class="text-[10px] text-rose-700 dark:text-rose-300 mt-0.5">
+                      Cuantificación Prolapso
+                    </p>
+                  </div>
+                }
+
+                @if (report()?.calculatedScores?.['caufriez_test']) {
+                  <div class="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900">
+                    <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 block">Test de Caufriez</span>
+                    <span class="text-sm font-black text-emerald-900 dark:text-emerald-100">
+                      {{ report()?.calculatedScores?.['caufriez_test'] }}
+                    </span>
+                    <p class="text-[10px] text-emerald-700 dark:text-emerald-300 mt-0.5">
+                      Tono Abdominal
+                    </p>
+                  </div>
+                }
+
+                @if (report()?.calculatedScores?.['avg_void_24h'] !== undefined && report()?.calculatedScores?.['avg_void_24h'] !== null) {
+                  <div class="p-2.5 rounded-xl bg-cyan-50/60 dark:bg-cyan-950/40 border border-cyan-200/80 dark:border-cyan-900">
+                    <span class="text-[10px] font-bold text-cyan-700 dark:text-cyan-300 block">Diario Miccional</span>
+                    <span class="text-base font-black text-cyan-900 dark:text-cyan-100">
+                      {{ report()?.calculatedScores?.['avg_void_24h'] }} / día
+                    </span>
+                    <p class="text-[10px] text-cyan-700 dark:text-cyan-300 mt-0.5">
+                      Escapes: {{ report()?.calculatedScores?.['total_leaks_3days'] ?? 0 }} en 3d
+                    </p>
+                  </div>
+                }
+
+                @if (report()?.calculatedScores?.['pgi_improvement']) {
+                  <div class="p-2.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-900">
+                    <span class="text-[10px] font-bold text-indigo-700 dark:text-indigo-300 block">Escala PGI-I</span>
+                    <span class="text-xs font-black text-indigo-900 dark:text-indigo-100 block truncate" [title]="report()?.calculatedScores?.['pgi_improvement']">
+                      {{ report()?.calculatedScores?.['pgi_improvement'] }}
+                    </span>
+                    <p class="text-[10px] text-indigo-700 dark:text-indigo-300 mt-0.5">
+                      Mejoría Subjetiva
+                    </p>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Bitácora de Sesión Kinésica -->
+          @if (report()?.formData?.['treatment_plan']?.currentSession?.workedInSession || report()?.formData?.['treatment_plan']?.currentSession?.nextSessionPlan) {
+            <div class="space-y-2 pt-2">
+              <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider print:text-black flex items-center gap-1.5 border-b border-slate-200 dark:border-darkBg-700 pb-1.5">
+                <i class="fa-solid fa-clipboard-list text-brand-600 dark:text-brand-400 print:text-black text-xs"></i>
+                <span>Bitácora de Sesión #{{ report()?.formData?.['treatment_plan']?.currentSession?.number || report()?.metadata?.sessionNumber }}</span>
+              </h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
+                  <span class="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                    <i class="fa-solid fa-check text-emerald-600 mr-1"></i>Lo trabajado en esta sesión:
+                  </span>
+                  <p class="whitespace-pre-line text-slate-700 dark:text-slate-300">
+                    {{ report()?.formData?.['treatment_plan']?.currentSession?.workedInSession || 'Sin anotaciones' }}
+                  </p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
+                  <span class="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                    <i class="fa-solid fa-forward text-brand-600 mr-1"></i>Lo próximo a trabajar:
+                  </span>
+                  <p class="whitespace-pre-line text-slate-700 dark:text-slate-300">
+                    {{ report()?.formData?.['treatment_plan']?.currentSession?.nextSessionPlan || 'Sin planificación futura anotada' }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Registro de Evolución Clínica (SOAP) -->
+          @if (report()?.formData?.['evolution']?.soap?.subjective || report()?.formData?.['evolution']?.soap?.objective || report()?.formData?.['evolution']?.soap?.analysis || report()?.formData?.['evolution']?.soap?.plan) {
+            <div class="space-y-2 pt-2">
+              <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider print:text-black flex items-center gap-1.5 border-b border-slate-200 dark:border-darkBg-700 pb-1.5">
+                <i class="fa-solid fa-notes-medical text-brand-600 dark:text-brand-400 print:text-black text-xs"></i>
+                <span>Registro de Evolución Clínica (SOAP)</span>
+              </h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
+                  <strong class="text-brand-600 dark:text-brand-400 block font-mono">S - Subjetivo</strong>
+                  <p class="mt-0.5 text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ report()?.formData?.['evolution']?.soap?.subjective || '-' }}</p>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
+                  <strong class="text-brand-600 dark:text-brand-400 block font-mono">O - Objetivo</strong>
+                  <p class="mt-0.5 text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ report()?.formData?.['evolution']?.soap?.objective || '-' }}</p>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
+                  <strong class="text-brand-600 dark:text-brand-400 block font-mono">A - Análisis</strong>
+                  <p class="mt-0.5 text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ report()?.formData?.['evolution']?.soap?.analysis || '-' }}</p>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
+                  <strong class="text-brand-600 dark:text-brand-400 block font-mono">P - Plan</strong>
+                  <p class="mt-0.5 text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ report()?.formData?.['evolution']?.soap?.plan || '-' }}</p>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- Postura, Diástasis & POP-Q -->
+          @if (report()?.formData?.['physical_exam']?.posture?.evaluation || report()?.formData?.['physical_exam']?.prolapse?.present) {
+            <div class="space-y-2 pt-2">
+              <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider print:text-black flex items-center gap-1.5 border-b border-slate-200 dark:border-darkBg-700 pb-1.5">
+                <i class="fa-solid fa-person-walking text-brand-600 dark:text-brand-400 print:text-black text-xs"></i>
+                <span>Evaluación Postural, Competencia Abdominal & Prolapso</span>
+              </h4>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 text-xs space-y-2">
+                @if (report()?.formData?.['physical_exam']?.posture?.evaluation) {
+                  <div>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase">Evaluación Postural:</span>
+                    <p class="text-slate-700 dark:text-slate-300 mt-0.5 whitespace-pre-line">{{ report()?.formData?.['physical_exam']?.posture?.evaluation }}</p>
+                  </div>
+                }
+                @if (report()?.formData?.['physical_exam']?.prolapse?.present) {
+                  <div class="pt-2 border-t border-slate-200 dark:border-darkBg-700 flex flex-wrap gap-4">
+                    <div>
+                      <span class="text-[10px] font-bold text-slate-400 uppercase">POP-Q Global:</span>
+                      <span class="ml-1 font-bold text-amber-700 dark:text-amber-400">{{ report()?.formData?.['physical_exam']?.prolapse?.globalStage || 'En evaluación' }}</span>
+                    </div>
+                    <div>
+                      <span class="text-[10px] font-bold text-slate-400 uppercase">Ant:</span>
+                      <span class="ml-1 font-semibold">{{ report()?.formData?.['physical_exam']?.prolapse?.anterior || '-' }}</span>
+                    </div>
+                    <div>
+                      <span class="text-[10px] font-bold text-slate-400 uppercase">Apical:</span>
+                      <span class="ml-1 font-semibold">{{ report()?.formData?.['physical_exam']?.prolapse?.apical || '-' }}</span>
+                    </div>
+                    <div>
+                      <span class="text-[10px] font-bold text-slate-400 uppercase">Post:</span>
+                      <span class="ml-1 font-semibold">{{ report()?.formData?.['physical_exam']?.prolapse?.posterior || '-' }}</span>
+                    </div>
                   </div>
                 }
               </div>
