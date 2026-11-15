@@ -1,4 +1,4 @@
-import { Component, output, signal } from '@angular/core';
+import { Component, output, signal, computed } from '@angular/core';
 import { Clinical3dViewerComponent } from '@components/clinical-3d-viewer/clinical-3d-viewer.component';
 import {
   SelectedStructureEvent,
@@ -160,6 +160,45 @@ export class Stage2PhysicalExamComponent {
   readonly perfectR = signal<number>(3);
   readonly perfectF = signal<number>(4);
 
+  // Estadificación de Prolapso de Órganos Pélvicos (POP-Q Simplificado)
+  readonly hasProlapse = signal<boolean>(false);
+  readonly popqAnterior = signal<string>('Estadio I (> 1 cm sobre el himen)');
+  readonly popqApical = signal<string>('Estadio 0 (Posición anatómica normal)');
+  readonly popqPosterior = signal<string>('Estadio 0 (Sin prolapso)');
+  readonly popqNotes = signal<string>('');
+
+  setHasProlapse(val: boolean): void {
+    this.hasProlapse.set(val);
+    if (!val) {
+      this.popqAnterior.set('Estadio 0 (Sin prolapso)');
+      this.popqApical.set('Estadio 0 (Posición anatómica normal)');
+      this.popqPosterior.set('Estadio 0 (Sin prolapso)');
+      this.popqNotes.set('');
+    } else if (this.popqAnterior() === 'Estadio 0 (Sin prolapso)') {
+      this.popqAnterior.set('Estadio I (> 1 cm sobre el himen)');
+    }
+  }
+
+  readonly popqGlobalStage = computed(() => {
+    if (!this.hasProlapse()) {
+      return { stage: 'Estadio 0', desc: 'Sin descenso de órganos pélvicos', color: 'emerald' };
+    }
+    const stages = [this.popqAnterior(), this.popqApical(), this.popqPosterior()];
+    if (stages.some((s) => s.includes('Estadio IV'))) {
+      return { stage: 'Estadio IV', desc: 'Eversión total / Procidencia genital completa', color: 'rose' };
+    }
+    if (stages.some((s) => s.includes('Estadio III'))) {
+      return { stage: 'Estadio III', desc: 'Descenso marcado (> 1 cm fuera del plano del himen)', color: 'amber' };
+    }
+    if (stages.some((s) => s.includes('Estadio II'))) {
+      return { stage: 'Estadio II', desc: 'Llega al introito (± 1 cm del plano del himen)', color: 'amber' };
+    }
+    if (stages.some((s) => s.includes('Estadio I'))) {
+      return { stage: 'Estadio I', desc: 'Descenso leve (> 1 cm sobre el plano del himen)', color: 'indigo' };
+    }
+    return { stage: 'Estadio 0', desc: 'Sin descenso clínico significativo', color: 'emerald' };
+  });
+
   selectOxfordGrade(grade: number): void {
     this.oxfordGrade.set(grade);
     this.perfectP.set(grade);
@@ -190,6 +229,14 @@ export class Stage2PhysicalExamComponent {
         repetitions: this.perfectR(),
         fast: this.perfectF(),
       },
+      prolapse: {
+        present: this.hasProlapse(),
+        anterior: this.popqAnterior(),
+        apical: this.popqApical(),
+        posterior: this.popqPosterior(),
+        globalStage: this.popqGlobalStage().stage,
+        notes: this.popqNotes(),
+      },
     };
   }
 
@@ -203,6 +250,14 @@ export class Stage2PhysicalExamComponent {
       if (typeof p.valsalva === 'string') this.valsalvaResponse.set(p.valsalva);
       if (typeof p.caufriez === 'string') this.caufriezTest.set(p.caufriez);
       if (typeof p.caufriezNotes === 'string') this.caufriezNotes.set(p.caufriezNotes);
+    }
+    if (data['prolapse']) {
+      const pr = data['prolapse'];
+      if (typeof pr.present === 'boolean') this.hasProlapse.set(pr.present);
+      if (typeof pr.anterior === 'string') this.popqAnterior.set(pr.anterior);
+      if (typeof pr.apical === 'string') this.popqApical.set(pr.apical);
+      if (typeof pr.posterior === 'string') this.popqPosterior.set(pr.posterior);
+      if (typeof pr.notes === 'string') this.popqNotes.set(pr.notes);
     }
     if (typeof data['oxfordGrade'] === 'number') {
       this.oxfordGrade.set(data['oxfordGrade']);

@@ -243,48 +243,133 @@
     </div>
   </div>
 
-  <!-- Card C: Clasificación de Prolapso de Órganos Pélvicos (POP-Q Simplificado) -->
+  <!-- Card C: Clasificación de Prolapso de Órganos Pélvicos (POP-Q Simplificado Condicional) -->
   <div class="bg-white dark:bg-darkBg-800 rounded-2xl p-6 border border-slate-200 dark:border-darkBg-700 shadow-xs transition-colors space-y-4">
-    <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-darkBg-700">
-      <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm">
-        <i class="fa-solid fa-layer-group"></i>
-      </span>
-      <div>
-        <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Estadificación de Prolapso (POP-Q Simplificado)</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Descenso de pared anterior (cistocele), apical (histerocele/cúpula) y posterior (rectocele).</p>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 dark:border-darkBg-700 gap-3">
+      <div class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm">
+          <i class="fa-solid fa-layer-group"></i>
+        </span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Estadificación de Prolapso (POP-Q Simplificado)</h2>
+            @if (hasProlapse()) {
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50">
+                {{ popqGlobalStage().stage }}
+              </span>
+            }
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Descenso de pared anterior (cistocele), apical (histerocele/cúpula) y posterior (rectocele).</p>
+        </div>
+      </div>
+
+      <!-- Control Sí / No para Prolapso Clínico -->
+      <div class="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 self-start sm:self-auto">
+        <button
+          type="button"
+          (click)="setHasProlapse(false)"
+          class="px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+          [class.bg-white]="!hasProlapse()"
+          [class.text-slate-800]="!hasProlapse()"
+          [class.dark:bg-darkBg-700]="!hasProlapse()"
+          [class.dark:text-white]="!hasProlapse()"
+          [class.shadow-2xs]="!hasProlapse()"
+          [class.text-slate-500]="hasProlapse()">
+          Sin Prolapso
+        </button>
+        <button
+          type="button"
+          (click)="setHasProlapse(true)"
+          class="px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+          [class.bg-indigo-600]="hasProlapse()"
+          [class.text-white]="hasProlapse()"
+          [class.shadow-xs]="hasProlapse()"
+          [class.text-slate-500]="!hasProlapse()">
+          Con Prolapso
+        </button>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-      <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
-        <span class="font-bold text-slate-800 dark:text-slate-200 block mb-1">Pared Anterior (Cistocele)</span>
-        <select class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 font-semibold">
-          <option selected>Estadio I (&gt; 1 cm sobre el himen)</option>
-          <option>Estadio II (&plusmn; 1 cm del plano del himen)</option>
-          <option>Estadio III (&gt; 1 cm fuera del himen)</option>
-          <option>Estadio 0 (Sin prolapso)</option>
-        </select>
+    <!-- Si no presenta prolapso: Estado compacto libre de clutter -->
+    @if (!hasProlapse()) {
+      <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-darkBg-750 border border-slate-200/80 dark:border-darkBg-700 flex items-center justify-between text-xs">
+        <div class="flex items-center gap-2.5 text-slate-600 dark:text-slate-300">
+          <i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>
+          <span>Órganos pélvicos en posición anatómica normal (<strong>Estadio 0</strong>). Sin protrusión ni abombamiento sintomático.</span>
+        </div>
+        <span class="text-[11px] font-mono text-slate-400">POP-Q: Estadio 0</span>
       </div>
+    }
 
-      <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
-        <span class="font-bold text-slate-800 dark:text-slate-200 block mb-1">Compartimento Apical (Útero / Cúpula)</span>
-        <select class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 font-semibold">
-          <option selected>Estadio 0 (Posición anatómica normal)</option>
-          <option>Estadio I</option>
-          <option>Estadio II</option>
-          <option>Estadio III</option>
-        </select>
-      </div>
+    <!-- Si presenta prolapso: Despliegue completo de compartimentos y notas -->
+    @if (hasProlapse()) {
+      <div class="space-y-4 animate-fadeIn">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <!-- Pared Anterior (Cistocele) -->
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 space-y-1.5">
+            <span class="font-bold text-slate-800 dark:text-slate-200 block">Pared Anterior (Cistocele / Uretrocele)</span>
+            <select
+              [value]="popqAnterior()"
+              (change)="popqAnterior.set($any($event.target).value)"
+              class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 font-semibold text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="Estadio 0 (Sin prolapso)">Estadio 0 (Sin prolapso)</option>
+              <option value="Estadio I (> 1 cm sobre el himen)">Estadio I (&gt; 1 cm sobre el himen)</option>
+              <option value="Estadio II (± 1 cm del plano del himen)">Estadio II (&plusmn; 1 cm del plano del himen)</option>
+              <option value="Estadio III (> 1 cm fuera del himen)">Estadio III (&gt; 1 cm fuera del himen)</option>
+              <option value="Estadio IV (Eversión completa)">Estadio IV (Eversión completa)</option>
+            </select>
+          </div>
 
-      <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
-        <span class="font-bold text-slate-800 dark:text-slate-200 block mb-1">Pared Posterior (Rectocele)</span>
-        <select class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 font-semibold">
-          <option selected>Estadio I (Descenso leve pared rectovaginal)</option>
-          <option>Estadio II</option>
-          <option>Estadio 0 (Sin prolapso)</option>
-        </select>
+          <!-- Compartimento Apical (Histerocele / Cúpula) -->
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 space-y-1.5">
+            <span class="font-bold text-slate-800 dark:text-slate-200 block">Compartimento Apical (Útero / Cúpula)</span>
+            <select
+              [value]="popqApical()"
+              (change)="popqApical.set($any($event.target).value)"
+              class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 font-semibold text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="Estadio 0 (Posición anatómica normal)">Estadio 0 (Posición anatómica normal)</option>
+              <option value="Estadio I (> 1 cm sobre el himen)">Estadio I (&gt; 1 cm sobre el himen)</option>
+              <option value="Estadio II (± 1 cm del plano del himen)">Estadio II (&plusmn; 1 cm del plano del himen)</option>
+              <option value="Estadio III (> 1 cm fuera del himen)">Estadio III (&gt; 1 cm fuera del himen)</option>
+              <option value="Estadio IV (Procidencia total)">Estadio IV (Procidencia total)</option>
+            </select>
+          </div>
+
+          <!-- Pared Posterior (Rectocele / Enterocele) -->
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 space-y-1.5">
+            <span class="font-bold text-slate-800 dark:text-slate-200 block">Pared Posterior (Rectocele / Enterocele)</span>
+            <select
+              [value]="popqPosterior()"
+              (change)="popqPosterior.set($any($event.target).value)"
+              class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 font-semibold text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="Estadio 0 (Sin prolapso)">Estadio 0 (Sin prolapso)</option>
+              <option value="Estadio I (Descenso leve > 1 cm sobre himen)">Estadio I (Descenso leve &gt; 1 cm sobre himen)</option>
+              <option value="Estadio II (± 1 cm del plano del himen)">Estadio II (&plusmn; 1 cm del plano del himen)</option>
+              <option value="Estadio III (> 1 cm fuera del himen)">Estadio III (&gt; 1 cm fuera del himen)</option>
+              <option value="Estadio IV (Eversión completa)">Estadio IV (Eversión completa)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Observaciones y Estadio Global -->
+        <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div>
+            <span class="font-bold text-indigo-950 dark:text-indigo-200 block">
+              Diagnóstico POP-Q Consolidado: {{ popqGlobalStage().stage }}
+            </span>
+            <span class="text-[11px] text-indigo-700 dark:text-indigo-300">
+              {{ popqGlobalStage().desc }}
+            </span>
+          </div>
+          <input
+            type="text"
+            [value]="popqNotes()"
+            (input)="popqNotes.set($any($event.target).value)"
+            placeholder="Observaciones clínicas (sensación de peso, uso de pesario, reductibilidad)..."
+            class="w-full sm:w-96 px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
       </div>
-    </div>
+    }
   </div>
 
   <!-- Navegación -->
