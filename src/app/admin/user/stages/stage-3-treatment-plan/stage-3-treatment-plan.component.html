@@ -1,5 +1,147 @@
 <div class="space-y-6">
   
+  <!-- Card Principal: Bitácora de Sesión (Lo Trabajado & Lo Próximo a Trabajar) -->
+  <div class="bg-white dark:bg-darkBg-800 rounded-2xl p-6 border border-slate-200 dark:border-darkBg-700 shadow-xs transition-colors space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 dark:border-darkBg-700 gap-3">
+      <div class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center text-sm">
+          <i class="fa-solid fa-notes-medical"></i>
+        </span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Bitácora de Sesión Terapéutica</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+              Sesión #{{ currentSessionNumber() }}
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Registro cronológico de intervenciones ejecutadas y planificación de la próxima sesión.</p>
+        </div>
+      </div>
+
+      <!-- Controles de Sesión -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-darkBg-750 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-darkBg-700">
+          <i class="fa-regular fa-calendar text-[11px]"></i>
+          <input
+            type="date"
+            [value]="currentSessionDate()"
+            (input)="currentSessionDate.set($any($event.target).value)"
+            class="bg-transparent font-medium text-slate-800 dark:text-slate-200 focus:outline-none">
+        </div>
+        <button
+          type="button"
+          (click)="startNewSession()"
+          class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-xs">
+          <i class="fa-solid fa-plus text-[10px]"></i>
+          <span>Nueva Sesión</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Campos Principales: Lo trabajado vs Lo próximo a trabajar -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+      <!-- Lo trabajado en la sesión -->
+      <div class="space-y-2 p-4 rounded-xl bg-slate-50/80 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
+        <div class="flex items-center justify-between">
+          <label class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+            <i class="fa-solid fa-check-double text-teal-600 dark:text-teal-400"></i>
+            <span>Lo trabajado en esta sesión</span>
+          </label>
+          <span class="text-[10px] text-slate-400 uppercase font-mono">Ejecutado hoy</span>
+        </div>
+        <textarea
+          rows="4"
+          [value]="workedInSession()"
+          (input)="workedInSession.set($any($event.target).value)"
+          placeholder="Describí las técnicas, zonas tratadas, ejercicios realizados (Kegel, hipopresivos, biofeedback) y respuesta inmediata del paciente..."
+          class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-teal-500 focus:outline-none resize-y">
+        </textarea>
+      </div>
+
+      <!-- Lo próximo a trabajar -->
+      <div class="space-y-2 p-4 rounded-xl bg-purple-50/50 dark:bg-darkBg-750 border border-purple-200/70 dark:border-purple-900/40">
+        <div class="flex items-center justify-between">
+          <label class="font-bold text-purple-900 dark:text-purple-200 flex items-center gap-2">
+            <i class="fa-solid fa-forward-step text-purple-600 dark:text-purple-400"></i>
+            <span>Lo próximo a trabajar (Plan próxima sesión)</span>
+          </label>
+          <span class="text-[10px] text-purple-500 font-mono uppercase">Objetivos futuros</span>
+        </div>
+        <textarea
+          rows="4"
+          [value]="nextSessionPlan()"
+          (input)="nextSessionPlan.set($any($event.target).value)"
+          placeholder="Establecé los objetivos a abordar en la siguiente cita (progresión a bipedestación, inicio de conos vaginales, ajuste de electroterapia, etc.)..."
+          class="w-full p-2.5 rounded-xl border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-purple-500 focus:outline-none resize-y">
+        </textarea>
+      </div>
+    </div>
+
+    <!-- Tolerancia del paciente y botón de guardado rápido de sesión -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs">
+      <div class="flex items-center gap-2 flex-1">
+        <span class="font-semibold text-slate-600 dark:text-slate-300 shrink-0">Tolerancia del Paciente:</span>
+        <input
+          type="text"
+          [value]="patientTolerance()"
+          (input)="patientTolerance.set($any($event.target).value)"
+          placeholder="Ej: Buena tolerancia sin dolor residual / EVA 2 al finalizar..."
+          class="w-full max-w-md px-3 py-1.5 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+      </div>
+
+      <button
+        type="button"
+        (click)="saveCurrentSessionLog()"
+        class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-darkBg-700 dark:hover:bg-darkBg-600 text-white font-bold text-xs transition-all flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto shadow-xs">
+        <i class="fa-solid fa-floppy-disk text-[11px] text-teal-400"></i>
+        <span>Guardar Apunte de Sesión</span>
+      </button>
+    </div>
+
+    <!-- Historial de Sesiones Registradas (Timeline de Continuidad) -->
+    @if (sessionLogs().length > 0) {
+      <div class="pt-4 border-t border-slate-100 dark:border-darkBg-700 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Historial de Sesiones Registradas ({{ sessionLogs().length }})</span>
+          </span>
+          <span class="text-[10px] text-slate-400">Hacé clic en una sesión para cargarla al editor</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          @for (log of sessionLogs(); track log.id) {
+            <div
+              (click)="loadSessionToEditor(log)"
+              class="p-3.5 rounded-xl border transition-all cursor-pointer text-xs space-y-2"
+              [class.border-teal-500]="currentSessionNumber() === log.sessionNumber"
+              [class.bg-teal-50/40]="currentSessionNumber() === log.sessionNumber"
+              [class.dark:bg-teal-950/20]="currentSessionNumber() === log.sessionNumber"
+              [class.border-slate-200]="currentSessionNumber() !== log.sessionNumber"
+              [class.dark:border-darkBg-700]="currentSessionNumber() !== log.sessionNumber"
+              [class.hover:border-slate-300]="currentSessionNumber() !== log.sessionNumber">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-800 dark:text-slate-200">
+                  Sesión #{{ log.sessionNumber }}
+                </span>
+                <span class="text-[10px] font-mono text-slate-400">
+                  {{ log.date }}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
+                <strong>Trabajado:</strong> {{ log.workedInSession }}
+              </p>
+              <p class="text-[11px] text-purple-700 dark:text-purple-300 line-clamp-2">
+                <strong>Próximo:</strong> {{ log.nextSessionPlan }}
+              </p>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Card Secundaria: Prescripción de Modalidades -->
   <div class="bg-white dark:bg-darkBg-800 rounded-2xl p-6 border border-slate-200 dark:border-darkBg-700 shadow-xs transition-colors">
     
     <!-- Encabezado con selector de vista -->

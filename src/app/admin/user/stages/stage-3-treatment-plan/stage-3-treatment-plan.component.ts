@@ -12,6 +12,15 @@ export interface CustomTreatment {
   homeCare: string;
 }
 
+export interface SessionLogEntry {
+  id: string;
+  sessionNumber: number;
+  date: string;
+  workedInSession: string; // Lo trabajado en la sesión
+  nextSessionPlan: string; // Lo próximo a trabajar
+  patientTolerance: string; // Tolerancia / evolución observada
+}
+
 @Component({
   selector: 'app-stage-3-treatment-plan',
   imports: [],
@@ -24,6 +33,31 @@ export class Stage3TreatmentPlanComponent {
 
   // Selector de vista: 'all' | 'standard' | 'custom'
   readonly treatmentView = signal<'all' | 'standard' | 'custom'>('all');
+
+  // Bitácora de Sesión: Lo trabajado hoy y lo próximo a trabajar
+  readonly currentSessionNumber = signal<number>(1);
+  readonly currentSessionDate = signal<string>(new Date().toISOString().substring(0, 10));
+  readonly workedInSession = signal<string>(
+    'Terapia manual intracavitaria desensibilizante en cicatriz de episiotomía (puntos gatillo en puborrectal izquierdo). Biofeedback EMG manométrico 15 min enfocado en relajación post-contracción. Ejercicios abdominodiafragmáticos en decúbito supino.'
+  );
+  readonly nextSessionPlan = signal<string>(
+    'Progresar ejercicios de Kegel y sinergia diafragmática a posición de sedestación. Iniciar prueba de electroestimulación intracavitaria a 35Hz para fortalecimiento de fibras tipo I. Reevaluar diario miccional.'
+  );
+  readonly patientTolerance = signal<string>('Buena tolerancia, dolor en cicatriz disminuyó de EVA 5 a 2.');
+
+  // Historial de sesiones registradas
+  readonly sessionLogs = signal<SessionLogEntry[]>([
+    {
+      id: 'sess-1',
+      sessionNumber: 1,
+      date: new Date().toISOString().substring(0, 10),
+      workedInSession:
+        'Terapia manual intracavitaria desensibilizante en cicatriz de episiotomía. Biofeedback EMG manométrico 15 min enfocado en relajación.',
+      nextSessionPlan:
+        'Progresar ejercicios de Kegel y sinergia diafragmática a posición de sedestación. Iniciar electroestimulación intracavitaria.',
+      patientTolerance: 'Buena tolerancia, sin dolor residual.',
+    },
+  ]);
 
   // Modalidades estándar
   readonly applyCine = signal<boolean>(true);
@@ -121,6 +155,43 @@ export class Stage3TreatmentPlanComponent {
     );
   }
 
+  saveCurrentSessionLog(): void {
+    const newLog: SessionLogEntry = {
+      id: `sess-${Date.now()}`,
+      sessionNumber: this.currentSessionNumber(),
+      date: this.currentSessionDate(),
+      workedInSession: this.workedInSession(),
+      nextSessionPlan: this.nextSessionPlan(),
+      patientTolerance: this.patientTolerance(),
+    };
+    this.sessionLogs.update((logs) => [
+      newLog,
+      ...logs.filter((l) => l.sessionNumber !== newLog.sessionNumber),
+    ]);
+  }
+
+  startNewSession(): void {
+    const nextNum = Math.max(0, ...this.sessionLogs().map((l) => l.sessionNumber)) + 1;
+    this.currentSessionNumber.set(nextNum);
+    this.currentSessionDate.set(new Date().toISOString().substring(0, 10));
+    const previous = this.sessionLogs()[0];
+    if (previous && previous.nextSessionPlan) {
+      this.workedInSession.set(`Basado en plan previo: ${previous.nextSessionPlan}\n\n`);
+    } else {
+      this.workedInSession.set('');
+    }
+    this.nextSessionPlan.set('');
+    this.patientTolerance.set('Buena tolerancia');
+  }
+
+  loadSessionToEditor(log: SessionLogEntry): void {
+    this.currentSessionNumber.set(log.sessionNumber);
+    this.currentSessionDate.set(log.date);
+    this.workedInSession.set(log.workedInSession);
+    this.nextSessionPlan.set(log.nextSessionPlan);
+    this.patientTolerance.set(log.patientTolerance);
+  }
+
   goToPrev(): void {
     this.prevStage.emit(2);
   }
@@ -131,6 +202,14 @@ export class Stage3TreatmentPlanComponent {
 
   getData(): Record<string, any> {
     return {
+      currentSession: {
+        number: this.currentSessionNumber(),
+        date: this.currentSessionDate(),
+        workedInSession: this.workedInSession(),
+        nextSessionPlan: this.nextSessionPlan(),
+        tolerance: this.patientTolerance(),
+      },
+      sessionLogs: this.sessionLogs(),
       summary: this.prescriptionSummary(),
       standard: {
         applyCine: this.applyCine(),
@@ -149,6 +228,17 @@ export class Stage3TreatmentPlanComponent {
   }
 
   hydrateData(data: Record<string, any>, treatments?: any[]): void {
+    if (data?.['currentSession']) {
+      const cs = data['currentSession'];
+      if (typeof cs.number === 'number') this.currentSessionNumber.set(cs.number);
+      if (typeof cs.date === 'string') this.currentSessionDate.set(cs.date);
+      if (typeof cs.workedInSession === 'string') this.workedInSession.set(cs.workedInSession);
+      if (typeof cs.nextSessionPlan === 'string') this.nextSessionPlan.set(cs.nextSessionPlan);
+      if (typeof cs.tolerance === 'string') this.patientTolerance.set(cs.tolerance);
+    }
+    if (data?.['sessionLogs'] && Array.isArray(data['sessionLogs'])) {
+      this.sessionLogs.set(data['sessionLogs']);
+    }
     if (data?.['standard']) {
       const std = data['standard'];
       if (typeof std.applyCine === 'boolean') this.applyCine.set(std.applyCine);
