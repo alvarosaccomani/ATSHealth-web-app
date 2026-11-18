@@ -5,6 +5,7 @@
   (onSign)="signConsultation()"
   (sessionSelect)="loadEncounter($event)"
   (onPrint)="openLiveClinicalReport()"
+  (onCompare)="sessionComparisonService.openComparison()"
 />
 <app-stage-bar [(currentStage)]="activeStage" [customStages]="stageBarItems()" />
 
@@ -126,3 +127,4 @@
 </main>
 
 <app-clinical-report-modal />
+<app-session-comparison-modal />

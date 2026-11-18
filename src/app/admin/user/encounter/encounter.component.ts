@@ -23,6 +23,8 @@ import { DynamicStageSchema, DynamicTemplateSchema } from '@interfaces/dynamic-f
 import { DynamicFormComponent } from '@components/dynamic-form';
 import { ClinicalReportModalComponent } from '@components/clinical-report-modal';
 import { ClinicalReportService } from '@services/clinical-report.service';
+import { SessionComparisonModalComponent } from '@components/session-comparison-modal';
+import { SessionComparisonService } from '@services/session-comparison.service';
 
 @Component({
   selector: 'app-encounter',
@@ -36,6 +38,7 @@ import { ClinicalReportService } from '@services/clinical-report.service';
     Stage4EvolutionComponent,
     DynamicFormComponent,
     ClinicalReportModalComponent,
+    SessionComparisonModalComponent,
   ],
   templateUrl: './encounter.component.html',
   styleUrl: './encounter.component.scss',
@@ -50,6 +53,7 @@ export class EncounterComponent implements OnInit {
   readonly templatesService = inject(TemplatesService);
   readonly dynamicFormService = inject(DynamicFormService);
   readonly clinicalReportService = inject(ClinicalReportService);
+  readonly sessionComparisonService = inject(SessionComparisonService);
   private readonly toast = inject(ToastService);
 
   readonly stickyBar = viewChild<PatientStickyBarComponent>('stickyBar');
