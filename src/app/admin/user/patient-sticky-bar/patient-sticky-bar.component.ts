@@ -6,6 +6,7 @@ import { AuthService } from '@services/auth.service';
 import { EncountersService } from '@services/encounters.service';
 import { TemplatesService } from '@services/templates.service';
 import { EncounterInterface } from '@interfaces/encounter';
+import { SessionComparisonService } from '@services/session-comparison.service';
 
 export type BiologicalSex = 'femenino' | 'masculino';
 
@@ -21,6 +22,7 @@ export class PatientStickyBarComponent {
   private readonly authService = inject(AuthService, { optional: true });
   readonly encountersService = inject(EncountersService);
   readonly templatesService = inject(TemplatesService);
+  readonly sessionComparisonService = inject(SessionComparisonService);
 
   readonly sex = signal<BiologicalSex>('femenino');
   readonly sexChange = output<BiologicalSex>();
@@ -28,6 +30,13 @@ export class PatientStickyBarComponent {
   readonly onSave = output<void>();
   readonly onSign = output<void>();
   readonly onPrint = output<void>();
+  readonly onCompare = output<void>();
+
+  readonly canCompare = computed(() => {
+    const history = this.encountersService.patientHistory();
+    const active = this.encountersService.activeEncounter();
+    return history.length >= 2 || (active?.enc_number ?? 1) > 1;
+  });
 
   readonly isSessionDropdownOpen = signal<boolean>(false);
   readonly isLocked = computed(() => this.encountersService.activeEncounter()?.enc_status === 'SIGNED_LOCKED');
