@@ -1,4 +1,39 @@
 <div class="space-y-6">
+
+  <!-- Banner de Continuidad Clínica: Lo que se planificó en la sesión anterior -->
+  @if (plannedForToday()) {
+    <div class="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+          <i class="fa-solid fa-bullseye text-sm"></i>
+        </div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 block">
+            Planificado en la sesión anterior para hoy:
+          </span>
+          <p class="font-semibold text-amber-950 dark:text-amber-100 mt-0.5 text-xs leading-relaxed">
+            {{ plannedForToday() }}
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          (click)="copyPlannedToWorked()"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs">
+          <i class="fa-solid fa-clone text-[10px]"></i>
+          <span>Copiar a "Lo trabajado"</span>
+        </button>
+        <button
+          type="button"
+          (click)="sessionComparisonService.openComparison()"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-darkBg-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-darkBg-700 hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-1.5">
+          <i class="fa-solid fa-code-compare text-[10px]"></i>
+          <span>Ver Comparativa</span>
+        </button>
+      </div>
+    </div>
+  }
   
   <!-- Card Principal: Bitácora de Sesión (Lo Trabajado & Lo Próximo a Trabajar) -->
   <div class="bg-white dark:bg-darkBg-800 rounded-2xl p-6 border border-slate-200 dark:border-darkBg-700 shadow-xs transition-colors space-y-5">
