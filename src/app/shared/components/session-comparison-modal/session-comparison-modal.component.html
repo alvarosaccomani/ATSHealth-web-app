@@ -1,1 +1,251 @@
-<p>session-comparison-modal works!</p>
+@if (isOpen() && comparison()) {
+  <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 md:p-6 animate-fadeIn">
+    
+    <!-- Modal Window Container -->
+    <div class="relative w-full max-w-5xl bg-white dark:bg-darkBg-850 rounded-2xl shadow-2xl border border-slate-200 dark:border-darkBg-700 overflow-hidden flex flex-col max-h-[92vh]">
+      
+      <!-- Top Action Toolbar -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center text-brand-400">
+            <i class="fa-solid fa-code-compare text-sm"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-bold tracking-wide uppercase">
+                Comparativa Evolutiva entre Sesiones
+              </h3>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                Sesión #{{ comparison()?.previousSessionNumber }} vs Sesión #{{ comparison()?.currentSessionNumber }}
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              Evaluación de cambios clínicos, fuerza muscular perineal y seguimiento de objetivos.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Selector de Sesión de Referencia -->
+          @if (otherSessions().length > 1) {
+            <div class="flex items-center gap-2 flex-wrap">
+              @if (baseline() && baseline()?.enc_uuid !== comparison()?.previousEncounter?.enc_uuid) {
+                <button
+                  type="button"
+                  (click)="compareToBaseline()"
+                  title="Comparar directamente contra la Sesión Basal #1"
+                  class="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition-colors cursor-pointer flex items-center gap-1">
+                  <i class="fa-solid fa-flag-checkered text-[9px]"></i>
+                  <span>Ver vs Basal (#1)</span>
+                </button>
+              }
+              @if (immediate() && immediate()?.enc_uuid !== comparison()?.previousEncounter?.enc_uuid) {
+                <button
+                  type="button"
+                  (click)="compareToImmediate()"
+                  title="Comparar contra la sesión inmediatamente anterior"
+                  class="px-2 py-1 rounded-lg text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/40 hover:bg-teal-500/30 transition-colors cursor-pointer flex items-center gap-1">
+                  <i class="fa-solid fa-arrow-left text-[9px]"></i>
+                  <span>Ver vs Previa (#{{ immediate()?.enc_number }})</span>
+                </button>
+              }
+
+              <div class="flex items-center gap-1.5 text-xs">
+                <span class="text-slate-400 text-[11px] hidden lg:inline">Comparar con:</span>
+                <select
+                  [value]="comparison()?.previousEncounter?.enc_uuid || ''"
+                  (change)="onSelectSessionChange($event)"
+                  class="px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-brand-500 cursor-pointer">
+                  @for (s of otherSessions(); track s.enc_uuid) {
+                    <option [value]="s.enc_uuid">
+                      Sesión #{{ s.enc_number }} ({{ s.enc_date | date:'dd/MM/yyyy' }})
+                    </option>
+                  }
+                </select>
+              </div>
+            </div>
+          }
+
+          <button
+            type="button"
+            (click)="close()"
+            title="Cerrar (Esc)"
+            class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer">
+            <i class="fa-solid fa-xmark text-base"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Modal Content -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6 bg-slate-50/50 dark:bg-darkBg-900 text-slate-800 dark:text-slate-200">
+        
+        <!-- 1. BITÁCORA CLÍNICA CRUZADA (PLANIFICACIÓN vs EJECUCIÓN) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-darkBg-700 pb-2">
+            <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-clipboard-list text-brand-600 dark:text-brand-400"></i>
+              <span>Seguimiento de Bitácora & Plan de Trabajo</span>
+            </h4>
+            <span class="text-[11px] text-slate-400 font-medium">Continuidad Terapéutica</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- COLUMNA IZQUIERDA: SESIÓN ANTERIOR -->
+            <div class="p-4 rounded-2xl bg-white dark:bg-darkBg-800 border border-slate-200 dark:border-darkBg-700 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-darkBg-700">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-darkBg-700 text-slate-700 dark:text-slate-200">
+                  <i class="fa-solid fa-clock-rotate-left text-[10px]"></i>
+                  Sesión Anterior #{{ comparison()?.previousSessionNumber }}
+                </span>
+                <span class="text-[11px] font-mono text-slate-400">
+                  {{ comparison()?.previousDate | date:'dd/MM/yyyy' }}
+                </span>
+              </div>
+
+              <!-- Lo trabajado antes -->
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                  Lo trabajado en la sesión anterior:
+                </span>
+                <p class="text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-darkBg-750 p-3 rounded-xl border border-slate-100 dark:border-darkBg-700 whitespace-pre-line leading-relaxed">
+                  {{ comparison()?.workedInPreviousSession || 'Sin anotaciones registradas en la sesión previa.' }}
+                </p>
+              </div>
+
+              <!-- Lo que se planificó para hoy -->
+              <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/60">
+                <span class="text-[10px] uppercase font-black text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-1">
+                  <i class="fa-solid fa-bullseye text-amber-600 dark:text-amber-400"></i>
+                  Objetivo fijado para esta sesión:
+                </span>
+                <p class="text-xs font-semibold text-amber-900 dark:text-amber-100 whitespace-pre-line leading-relaxed">
+                  {{ comparison()?.plannedForCurrentSession || 'Sin objetivos específicos planificados para esta sesión.' }}
+                </p>
+              </div>
+            </div>
+
+            <!-- COLUMNA DERECHA: SESIÓN ACTUAL -->
+            <div class="p-4 rounded-2xl bg-white dark:bg-darkBg-800 border-2 border-brand-200 dark:border-brand-900/60 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-brand-100 dark:border-darkBg-700">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                  <i class="fa-solid fa-play text-[10px]"></i>
+                  Sesión Actual #{{ comparison()?.currentSessionNumber }} (En Curso)
+                </span>
+                <span class="text-[11px] font-mono text-slate-400">
+                  {{ comparison()?.currentDate | date:'dd/MM/yyyy' }}
+                </span>
+              </div>
+
+              <!-- Lo trabajado hoy -->
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                  Lo trabajado en la sesión actual:
+                </span>
+                <p class="text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-darkBg-750 p-3 rounded-xl border border-slate-100 dark:border-darkBg-700 whitespace-pre-line leading-relaxed">
+                  {{ comparison()?.workedInCurrentSession || 'Registrá lo trabajado en esta sesión en la Etapa 3 (Plan de Tratamiento).' }}
+                </p>
+              </div>
+
+              <!-- Lo próximo a trabajar -->
+              <div class="p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-900/60">
+                <span class="text-[10px] uppercase font-black text-teal-800 dark:text-teal-300 flex items-center gap-1.5 mb-1">
+                  <i class="fa-solid fa-forward text-teal-600 dark:text-teal-400"></i>
+                  Planificado para la próxima sesión:
+                </span>
+                <p class="text-xs font-semibold text-teal-900 dark:text-teal-100 whitespace-pre-line leading-relaxed">
+                  {{ comparison()?.nextPlannedSession || 'Definí lo que se trabajará en la próxima cita en la Etapa 3.' }}
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 2. TABLA COMPARATIVA DE MÉTRICAS FUNCIONALES & SCORES -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-darkBg-700 pb-2">
+            <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-chart-line text-brand-600 dark:text-brand-400"></i>
+              <span>Evolución de Métricas Funcionales Validadas</span>
+            </h4>
+            <span class="text-[11px] text-slate-400 font-medium">Comparativa Cuantitativa</span>
+          </div>
+
+          <div class="bg-white dark:bg-darkBg-800 rounded-2xl border border-slate-200 dark:border-darkBg-700 overflow-hidden shadow-2xs">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 dark:bg-darkBg-750 text-slate-500 font-bold border-b border-slate-200 dark:border-darkBg-700">
+                <tr>
+                  <th class="py-3 px-4">Indicador / Cuestionario</th>
+                  <th class="py-3 px-4">Sesión #{{ comparison()?.previousSessionNumber }}</th>
+                  <th class="py-3 px-4">Sesión #{{ comparison()?.currentSessionNumber }} (Actual)</th>
+                  <th class="py-3 px-4 text-center">Evolución Clínica</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-darkBg-700">
+                @for (m of comparison()?.metrics; track m.key) {
+                  <tr class="hover:bg-slate-50/60 dark:hover:bg-darkBg-750/40 transition-colors">
+                    <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-200">
+                      {{ m.label }}
+                    </td>
+                    <td class="py-3 px-4 text-slate-500 font-mono">
+                      {{ m.previousValue }}
+                    </td>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white font-mono">
+                      {{ m.currentValue }}
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                      @if (m.trend === 'improved') {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                          <i class="fa-solid fa-arrow-trend-up text-[10px]"></i>
+                          <span>Mejoría</span>
+                          @if (m.deltaText) {
+                            <span class="text-[10px] font-normal opacity-90 ml-1">({{ m.deltaText }})</span>
+                          }
+                        </span>
+                      } @else if (m.trend === 'worsened') {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                          <i class="fa-solid fa-arrow-trend-down text-[10px]"></i>
+                          <span>Deterioro</span>
+                          @if (m.deltaText) {
+                            <span class="text-[10px] font-normal opacity-90 ml-1">({{ m.deltaText }})</span>
+                          }
+                        </span>
+                      } @else if (m.trend === 'stable') {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                          <i class="fa-solid fa-minus text-[10px]"></i>
+                          <span>Estable</span>
+                          @if (m.deltaText) {
+                            <span class="text-[10px] font-normal opacity-90 ml-1">({{ m.deltaText }})</span>
+                          }
+                        </span>
+                      } @else {
+                        <span class="text-slate-400 font-mono text-[11px]">-</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Footer -->
+      <div class="px-6 py-3 bg-slate-100 dark:bg-darkBg-800 border-t border-slate-200 dark:border-darkBg-700 flex items-center justify-between text-xs">
+        <span class="text-slate-400">
+          Usa la tecla <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-darkBg-700 text-slate-700 dark:text-slate-300 font-mono text-[10px]">Esc</kbd> para salir de la comparativa.
+        </span>
+        <button
+          type="button"
+          (click)="close()"
+          class="px-4 py-1.5 rounded-xl font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition-opacity cursor-pointer">
+          Entendido / Volver a la Consulta
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+}
