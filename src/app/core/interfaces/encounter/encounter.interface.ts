@@ -113,3 +113,27 @@ export interface UpdateEncounterPayload {
     enctr_isactive?: boolean;
   }>;
 }
+
+export interface SessionMetricDiff {
+  key: string;
+  label: string;
+  previousValue: any;
+  currentValue: any;
+  unit?: string;
+  trend?: 'improved' | 'worsened' | 'stable' | 'neutral';
+  deltaText?: string;
+}
+
+export interface SessionComparisonData {
+  previousEncounter: EncounterInterface | null;
+  currentEncounter: EncounterInterface | null;
+  previousSessionNumber: number;
+  currentSessionNumber: number;
+  previousDate: string | null;
+  currentDate: string | null;
+  workedInPreviousSession: string | null;
+  plannedForCurrentSession: string | null;
+  workedInCurrentSession: string | null;
+  nextPlannedSession: string | null;
+  metrics: SessionMetricDiff[];
+}
