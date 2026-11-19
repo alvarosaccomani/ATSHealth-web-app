@@ -137,3 +137,24 @@ export interface SessionComparisonData {
   nextPlannedSession: string | null;
   metrics: SessionMetricDiff[];
 }
+
+export type PreSignValidationSeverity = 'valid' | 'warning' | 'error';
+
+export interface PreSignValidationItem {
+  id: string;
+  label: string;
+  category: 'LEGAL_ADMIN' | 'CLINICAL_CORE' | 'CLINICAL_SCORES';
+  stageId?: number; // 1: Anamnesis, 2: Examen Físico, 3: Plan, 4: Evolución, o 0: Sticky Bar
+  severity: PreSignValidationSeverity;
+  message: string;
+  isBlocking: boolean;
+}
+
+export interface PreSignAuditReport {
+  canSign: boolean;
+  errorsCount: number;
+  warningsCount: number;
+  passedCount: number;
+  items: PreSignValidationItem[];
+  auditedAt: string;
+}
