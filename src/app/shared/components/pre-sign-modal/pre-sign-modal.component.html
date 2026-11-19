@@ -1,1 +1,200 @@
-<p>pre-sign-modal works!</p>
+@if (isOpen()) {
+  <div
+    class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fadeIn"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-pre-sign-title">
+    
+    <div
+      class="bg-white dark:bg-darkBg-850 border border-slate-200 dark:border-darkBg-700 rounded-3xl shadow-2xl max-w-2xl w-full flex flex-col max-h-[92vh] overflow-hidden text-slate-800 dark:text-slate-100 animate-scaleUp">
+      
+      <!-- HEADER CON SELLO LEGAL -->
+      <header class="px-6 py-5 border-b border-slate-100 dark:border-darkBg-750 flex items-center justify-between bg-gradient-to-r from-slate-50 to-brand-50/40 dark:from-darkBg-800 dark:to-brand-950/20">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-brand-600/10 dark:bg-brand-500/20 border border-brand-200 dark:border-brand-800/40 flex items-center justify-center text-brand-600 dark:text-brand-400 text-lg shadow-2xs">
+            <i class="fa-solid fa-file-signature"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="modal-pre-sign-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
+                Auditoría Legal y Firma de Consulta
+              </h2>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-brand-100 text-brand-800 dark:bg-brand-900/60 dark:text-brand-300">
+                EHR Legal
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Verificación de integridad documental previa al bloqueo inmutable
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="close()"
+          aria-label="Cerrar modal"
+          class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-darkBg-700 transition-colors cursor-pointer">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </header>
+
+      <!-- BARRA DE CONTEXTO RÁPIDO (PACIENTE & PROFESIONAL) -->
+      @if (context(); as ctx) {
+        <div class="px-6 py-3 bg-slate-50/80 dark:bg-darkBg-800 border-b border-slate-100 dark:border-darkBg-750 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">Paciente:</span>
+            <strong class="font-semibold text-slate-800 dark:text-slate-200">
+              {{ ctx.patient?.pat_firstname }} {{ ctx.patient?.pat_lastname }}
+            </strong>
+            <span class="text-slate-400">
+              ({{ ctx.patient?.pat_documentnumber ? 'DNI ' + ctx.patient.pat_documentnumber : 'Sin DNI' }})
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">Firmante:</span>
+            <span class="font-medium text-slate-700 dark:text-slate-300">
+              Lic. {{ ctx.practitioner?.usr_name || '' }} {{ ctx.practitioner?.usr_surname || '' }}
+            </span>
+          </div>
+        </div>
+      }
+
+      <!-- CUERPO PRINCIPAL DEL CHECKLIST (SCROLLABLE) -->
+      <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        @if (report(); as rep) {
+          <!-- BANNER DE RESUMEN GLOBAL -->
+          @if (rep.canSign) {
+            <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-3.5">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                <i class="fa-solid fa-circle-check text-base"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-emerald-900 dark:text-emerald-200">
+                  ¡Aprobado para Firma y Cierre Legal!
+                </h3>
+                <p class="text-xs text-emerald-700 dark:text-emerald-300 mt-1">
+                  Se verificaron exitosamente los requisitos obligatorios. La consulta está lista para estampar la firma del profesional.
+                  @if (rep.warningsCount > 0) {
+                    <span>(Se detectaron {{ rep.warningsCount }} recomendación/es no bloqueantes).</span>
+                  }
+                </p>
+              </div>
+            </div>
+          } @else {
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-start gap-3.5">
+              <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+                <i class="fa-solid fa-triangle-exclamation text-base"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-rose-900 dark:text-rose-200">
+                  Requisitos Obligatorios Pendientes ({{ rep.errorsCount }})
+                </h3>
+                <p class="text-xs text-rose-700 dark:text-rose-300 mt-1">
+                  Por normativas médico-legales, no es posible firmar ni bloquear la consulta hasta completar los campos marcados como críticos.
+                </p>
+              </div>
+            </div>
+          }
+
+          <!-- LISTA DE CHEQUEO DE VALIDACIÓN -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between pb-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Lista de Verificación de Integridad
+              </span>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <i class="fa-solid fa-check text-[10px]"></i> {{ rep.passedCount }}
+                </span>
+                <span class="text-slate-300 dark:text-slate-600">|</span>
+                <span class="inline-flex items-center gap-1 text-amber-500 font-semibold">
+                  <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> {{ rep.warningsCount }}
+                </span>
+                <span class="text-slate-300 dark:text-slate-600">|</span>
+                <span class="inline-flex items-center gap-1 text-rose-500 font-semibold">
+                  <i class="fa-solid fa-xmark text-[10px]"></i> {{ rep.errorsCount }}
+                </span>
+              </div>
+            </div>
+
+            <div class="divide-y divide-slate-100 dark:divide-darkBg-750 border border-slate-200 dark:border-darkBg-700 rounded-2xl overflow-hidden bg-white dark:bg-darkBg-800">
+              @for (item of rep.items; track trackByItemId($index, item)) {
+                <div class="p-3.5 sm:p-4 flex items-start justify-between gap-3 transition-colors hover:bg-slate-50/60 dark:hover:bg-darkBg-750/50">
+                  <div class="flex items-start gap-3">
+                    <div class="mt-0.5 shrink-0">
+                      @if (item.severity === 'valid') {
+                        <i class="fa-solid fa-circle-check text-emerald-500 text-base"></i>
+                      } @else if (item.severity === 'warning') {
+                        <i class="fa-solid fa-triangle-exclamation text-amber-500 text-base"></i>
+                      } @else {
+                        <i class="fa-solid fa-circle-xmark text-rose-500 text-base"></i>
+                      }
+                    </div>
+
+                    <div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                          {{ item.label }}
+                        </span>
+                        @if (item.isBlocking) {
+                          <span class="px-1.5 py-0.2 rounded text-[10px] font-bold uppercase bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300">
+                            Bloqueante
+                          </span>
+                        }
+                      </div>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        {{ item.message }}
+                      </p>
+                    </div>
+                  </div>
+
+                  @if (item.severity !== 'valid' && item.stageId && item.stageId > 0) {
+                    <button
+                      type="button"
+                      (click)="goToStage(item.stageId)"
+                      class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-brand-200 dark:border-brand-800/60 text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/50 transition-colors flex items-center gap-1.5 cursor-pointer">
+                      <span>Completar</span>
+                      <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- AVISO DE RESPONSABILIDAD MÉDICO-LEGAL -->
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-darkBg-800 border border-slate-200 dark:border-darkBg-700 flex items-start gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <i class="fa-solid fa-shield-halved text-brand-600 dark:text-brand-400 text-base shrink-0 mt-0.5"></i>
+            <div>
+              <strong class="font-semibold text-slate-700 dark:text-slate-300">Inmutabilidad Documental:</strong>
+              <span class="ml-1">
+                Al confirmar la firma legal, la consulta pasará a estado <strong>SIGNED_LOCKED</strong>. No se admitirán modificaciones o eliminaciones posteriores, garantizando la trazabilidad y fidelidad del acto kinésico.
+              </span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- FOOTER DE ACCIONES -->
+      <footer class="px-6 py-4 border-t border-slate-100 dark:border-darkBg-750 bg-slate-50 dark:bg-darkBg-800 flex items-center justify-end gap-3">
+        <button
+          type="button"
+          (click)="close()"
+          class="px-4 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-darkBg-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkBg-700 transition-colors cursor-pointer">
+          Volver a Editar
+        </button>
+
+        <button
+          type="button"
+          (click)="confirm()"
+          [disabled]="!report()?.canSign"
+          class="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-brand-600">
+          <i class="fa-solid fa-lock"></i>
+          <span>Firmar y Bloquear Consulta</span>
+        </button>
+      </footer>
+
+    </div>
+  </div>
+}

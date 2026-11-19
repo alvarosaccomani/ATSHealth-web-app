@@ -12,7 +12,7 @@ describe('PreSignModalComponent', () => {
 
     fixture = TestBed.createComponent(PreSignModalComponent);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {
