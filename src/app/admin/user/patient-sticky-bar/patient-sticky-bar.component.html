@@ -138,10 +138,34 @@
 
           <!-- Botones de Acción de Consulta -->
           <div class="flex items-center gap-2">
-            <!-- Autoguardado -->
-            <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-50 dark:bg-darkBg-750 text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-darkBg-700">
-              <span class="w-1.5 h-1.5 rounded-full" [class.bg-emerald-500]="!isLocked()" [class.bg-slate-400]="isLocked()" [class.animate-pulse]="!isLocked()"></span>
-              <span>{{ autosaveStatus() }}</span>
+            <!-- Autoguardado con indicador visual reactivo -->
+            <div class="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors shadow-2xs"
+              [class.bg-slate-50]="autosaveState() === 'saved' || autosaveState() === 'idle'"
+              [class.dark:bg-darkBg-750]="autosaveState() === 'saved' || autosaveState() === 'idle'"
+              [class.border-slate-200/80]="autosaveState() === 'saved' || autosaveState() === 'idle'"
+              [class.text-slate-600]="autosaveState() === 'saved' || autosaveState() === 'idle'"
+              [class.dark:text-slate-300]="autosaveState() === 'saved' || autosaveState() === 'idle'"
+              [class.bg-amber-50]="autosaveState() === 'typing'"
+              [class.dark:bg-amber-950/40]="autosaveState() === 'typing'"
+              [class.border-amber-200]="autosaveState() === 'typing'"
+              [class.text-amber-800]="autosaveState() === 'typing'"
+              [class.dark:text-amber-200]="autosaveState() === 'typing'"
+              [class.bg-blue-50]="autosaveState() === 'saving'"
+              [class.dark:bg-blue-950/40]="autosaveState() === 'saving'"
+              [class.border-blue-200]="autosaveState() === 'saving'"
+              [class.text-blue-700]="autosaveState() === 'saving'"
+              [class.dark:text-blue-300]="autosaveState() === 'saving'">
+              
+              @if (autosaveState() === 'saving') {
+                <i class="fa-solid fa-circle-notch fa-spin text-[10px] text-blue-600 dark:text-blue-400"></i>
+              } @else if (autosaveState() === 'typing') {
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+              } @else if (isLocked()) {
+                <i class="fa-solid fa-lock text-[10px] text-emerald-600 dark:text-emerald-400"></i>
+              } @else {
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              }
+              <span class="text-[11px] font-mono">{{ autosaveStatus() }}</span>
             </div>
 
             <!-- Imprimir -->
@@ -399,7 +423,7 @@
               <input 
                 type="text" 
                 [value]="consultReason()" 
-                (input)="consultReason.set($any($event.target).value)"
+                (input)="onReasonInput($any($event.target).value)"
                 placeholder="Ej: Pérdidas involuntarias de orina al esfuerzo..."
                 class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/70 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
             </div>
@@ -410,7 +434,7 @@
               <input 
                 type="text" 
                 [value]="consultJob()" 
-                (input)="consultJob.set($any($event.target).value)"
+                (input)="onJobInput($any($event.target).value)"
                 placeholder="Ej: Docente, bipedestación prolongada..."
                 class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/70 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
             </div>
@@ -421,7 +445,7 @@
               <input 
                 type="text" 
                 [value]="consultGoal()" 
-                (input)="consultGoal.set($any($event.target).value)"
+                (input)="onGoalInput($any($event.target).value)"
                 placeholder="Ej: Retomar actividad deportiva sin escapes..."
                 class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/70 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
             </div>

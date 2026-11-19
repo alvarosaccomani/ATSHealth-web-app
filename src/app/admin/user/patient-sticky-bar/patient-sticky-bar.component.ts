@@ -9,6 +9,7 @@ import { EncounterInterface } from '@interfaces/encounter';
 import { SessionComparisonService } from '@services/session-comparison.service';
 
 export type BiologicalSex = 'femenino' | 'masculino';
+export type AutosaveVisualState = 'idle' | 'typing' | 'saving' | 'saved' | 'offline';
 
 @Component({
   selector: 'app-patient-sticky-bar',
@@ -31,6 +32,7 @@ export class PatientStickyBarComponent {
   readonly onSign = output<void>();
   readonly onPrint = output<void>();
   readonly onCompare = output<void>();
+  readonly onDraftChange = output<void>();
 
   readonly canCompare = computed(() => {
     const history = this.encountersService.patientHistory();
@@ -59,7 +61,8 @@ export class PatientStickyBarComponent {
 
   readonly isCompact = signal<boolean>(false);
   readonly isManuallyExpanded = signal<boolean>(false);
-  readonly autosaveStatus = signal<string>('Autoguardado activo');
+  readonly autosaveState = signal<AutosaveVisualState>('saved');
+  readonly autosaveStatus = signal<string>('Borrador al día');
 
   constructor() {
     effect(() => {
@@ -220,7 +223,7 @@ export class PatientStickyBarComponent {
   }
 
   saveRecord(): void {
-    this.autosaveStatus.set('Guardando...');
+    this.setSavedStatus('Guardando...', 'saving');
     this.onSave.emit();
   }
 
@@ -228,8 +231,27 @@ export class PatientStickyBarComponent {
     this.onSign.emit();
   }
 
-  setSavedStatus(status: string): void {
+  setSavedStatus(status: string, state: AutosaveVisualState = 'saved'): void {
     this.autosaveStatus.set(status);
+    this.autosaveState.set(state);
+  }
+
+  onReasonInput(val: string): void {
+    this.consultReason.set(val);
+    this.setSavedStatus('Cambios pendientes...', 'typing');
+    this.onDraftChange.emit();
+  }
+
+  onJobInput(val: string): void {
+    this.consultJob.set(val);
+    this.setSavedStatus('Cambios pendientes...', 'typing');
+    this.onDraftChange.emit();
+  }
+
+  onGoalInput(val: string): void {
+    this.consultGoal.set(val);
+    this.setSavedStatus('Cambios pendientes...', 'typing');
+    this.onDraftChange.emit();
   }
 
   getData(): Record<string, any> {
