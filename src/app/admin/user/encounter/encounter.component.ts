@@ -27,6 +27,8 @@ import { ClinicalReportModalComponent } from '@components/clinical-report-modal'
 import { ClinicalReportService } from '@services/clinical-report.service';
 import { SessionComparisonModalComponent } from '@components/session-comparison-modal';
 import { SessionComparisonService } from '@services/session-comparison.service';
+import { PreSignModalComponent } from '@components/pre-sign-modal';
+import { PreSignAuditService } from '@services/pre-sign-audit.service';
 
 @Component({
   selector: 'app-encounter',
@@ -41,6 +43,7 @@ import { SessionComparisonService } from '@services/session-comparison.service';
     DynamicFormComponent,
     ClinicalReportModalComponent,
     SessionComparisonModalComponent,
+    PreSignModalComponent,
   ],
   templateUrl: './encounter.component.html',
   styleUrl: './encounter.component.scss',
@@ -56,10 +59,12 @@ export class EncounterComponent implements OnInit, OnDestroy {
   readonly dynamicFormService = inject(DynamicFormService);
   readonly clinicalReportService = inject(ClinicalReportService);
   readonly sessionComparisonService = inject(SessionComparisonService);
+  readonly preSignAuditService = inject(PreSignAuditService);
   private readonly toast = inject(ToastService);
 
   private readonly autosaveTrigger$ = new Subject<void>();
   private autosaveSub: Subscription | null = null;
+  private preSignSub: Subscription | null = null;
 
   readonly stickyBar = viewChild<PatientStickyBarComponent>('stickyBar');
   readonly stage1 = viewChild<Stage1AnamnesisComponent>('stage1');
@@ -210,6 +215,11 @@ export class EncounterComponent implements OnInit, OnDestroy {
         this.saveConsultation(false, true);
       });
 
+    // Suscripción a la confirmación de firma y cierre legal desde el modal de auditoría
+    this.preSignSub = this.preSignAuditService.onConfirmedSignature$.subscribe(() => {
+      this.saveConsultation(true);
+    });
+
     this.route.paramMap.subscribe((params) => {
       const pat_uuid = params.get('pat_uuid');
       if (pat_uuid) {
@@ -230,6 +240,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.autosaveSub?.unsubscribe();
+    this.preSignSub?.unsubscribe();
   }
 
   @HostListener('input')
@@ -653,11 +664,30 @@ export class EncounterComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const confirmed = window.confirm(
-      '¿Confirmás la firma y cierre definitivo de esta consulta médica? Una vez firmada, no se podrán realizar más modificaciones.'
-    );
-    if (!confirmed) return;
+    const sticky = this.stickyBar()?.getData();
+    const s1 = this.stage1()?.getData();
+    const s2 = this.stage2()?.getData();
+    const s3 = this.stage3()?.getData();
+    const s4 = this.stage4()?.getData();
+    const treatments = this.stage3()?.getTreatmentsPayload() || [];
 
-    this.saveConsultation(true);
+    const activePat = this.patientsService.activePatient();
+    const currentUser = this.authService.currentUser();
+
+    this.preSignAuditService.runAudit({
+      patient: activePat,
+      practitioner: currentUser,
+      consultReason: sticky?.['consultReason'],
+      consultDate: sticky?.['consultDate'],
+      treatments,
+      s1Data: s1,
+      s2Data: s2,
+      s3Data: s3,
+      s4Data: s4,
+      dynamicData: this.dynamicData(),
+      isDynamicEngine: this.renderEngineMode() === 'dynamic',
+    });
+
+    this.preSignAuditService.openPreSignModal();
   }
 }
