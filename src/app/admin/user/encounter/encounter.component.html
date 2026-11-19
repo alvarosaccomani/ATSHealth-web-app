@@ -3,6 +3,7 @@
   (sexChange)="activeSex.set($event)"
   (onSave)="saveConsultation()"
   (onSign)="signConsultation()"
+  (onDraftChange)="triggerAutosave()"
   (sessionSelect)="loadEncounter($event)"
   (onPrint)="openLiveClinicalReport()"
   (onCompare)="sessionComparisonService.openComparison()"

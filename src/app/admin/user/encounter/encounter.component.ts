@@ -1,5 +1,7 @@
-import { Component, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime, filter } from 'rxjs/operators';
 import { BiologicalSex, PatientStickyBarComponent } from '../patient-sticky-bar/patient-sticky-bar.component';
 import { StageBarComponent, StageItem } from '../stage-bar/stage-bar.component';
 import { Stage1AnamnesisComponent } from '../stages/stage-1-anamnesis/stage-1-anamnesis.component';
@@ -43,7 +45,7 @@ import { SessionComparisonService } from '@services/session-comparison.service';
   templateUrl: './encounter.component.html',
   styleUrl: './encounter.component.scss',
 })
-export class EncounterComponent implements OnInit {
+export class EncounterComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly patientsService = inject(PatientsService);
@@ -55,6 +57,9 @@ export class EncounterComponent implements OnInit {
   readonly clinicalReportService = inject(ClinicalReportService);
   readonly sessionComparisonService = inject(SessionComparisonService);
   private readonly toast = inject(ToastService);
+
+  private readonly autosaveTrigger$ = new Subject<void>();
+  private autosaveSub: Subscription | null = null;
 
   readonly stickyBar = viewChild<PatientStickyBarComponent>('stickyBar');
   readonly stage1 = viewChild<Stage1AnamnesisComponent>('stage1');
@@ -195,6 +200,16 @@ export class EncounterComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Configuración del flujo de autoguardado con debounce de 3 segundos
+    this.autosaveSub = this.autosaveTrigger$
+      .pipe(
+        debounceTime(3000),
+        filter(() => !this.isLocked() && !this.isSaving())
+      )
+      .subscribe(() => {
+        this.saveConsultation(false, true);
+      });
+
     this.route.paramMap.subscribe((params) => {
       const pat_uuid = params.get('pat_uuid');
       if (pat_uuid) {
@@ -211,6 +226,59 @@ export class EncounterComponent implements OnInit {
         }
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.autosaveSub?.unsubscribe();
+  }
+
+  @HostListener('input')
+  onUserTyping(): void {
+    this.triggerAutosave();
+  }
+
+  /**
+   * @description Dispara la señal de autoguardado debounced tras 3 segundos de inactividad.
+   */
+  triggerAutosave(): void {
+    if (this.isLocked()) return;
+    this.stickyBar()?.setSavedStatus('Guardando en 3s...', 'typing');
+    this.autosaveTrigger$.next();
+  }
+
+  private getDraftStorageKey(patUuid: string): string {
+    return `ats_encounter_draft_${patUuid}`;
+  }
+
+  private saveDraftToLocalStorage(patUuid: string, formData: any, calculatedScores: any, treatments: any): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const draft = {
+        patUuid,
+        timestamp: new Date().toISOString(),
+        formData,
+        calculatedScores,
+        treatments,
+      };
+      localStorage.setItem(this.getDraftStorageKey(patUuid), JSON.stringify(draft));
+    } catch {}
+  }
+
+  private clearDraftFromLocalStorage(patUuid: string): void {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.removeItem(this.getDraftStorageKey(patUuid));
+    } catch {}
+  }
+
+  private getDraftFromLocalStorage(patUuid: string): any {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem(this.getDraftStorageKey(patUuid));
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
   }
 
   private loadPatient(pat_uuid: string): void {
@@ -273,6 +341,29 @@ export class EncounterComponent implements OnInit {
     if (!encounter) {
       this.encountersService.clearActiveEncounter();
       this.stickyBar()?.hydrateEncounter(null);
+
+      const activePat = this.patientsService.activePatient();
+      if (activePat?.pat_uuid) {
+        const localDraft = this.getDraftFromLocalStorage(activePat.pat_uuid);
+        if (localDraft?.formData) {
+          const fd = localDraft.formData;
+          if (fd['anamnesis']) this.stage1()?.hydrateData(fd['anamnesis']);
+          if (fd['physical_exam']) this.stage2()?.hydrateData(fd['physical_exam']);
+          if (fd['treatment_plan']) this.stage3()?.hydrateData(fd['treatment_plan'], localDraft.treatments);
+          if (fd['evolution']) this.stage4()?.hydrateData(fd['evolution']);
+          if (fd['dynamic_fields']) this.dynamicData.set(fd['dynamic_fields']);
+          if (fd['consultReason'] || fd['consultJob'] || fd['consultGoal']) {
+            this.stickyBar()?.hydrateEncounter({
+              enc_reason: fd['consultReason'],
+              encounter_data: { encd_formdata: fd },
+            } as any);
+          }
+          this.stickyBar()?.setSavedStatus('Borrador local recuperado', 'saved');
+          this.toast.info('Se recuperó el borrador local no guardado de este paciente.');
+          return;
+        }
+      }
+
       this.toast.info('Nueva sesión clínica iniciada en blanco.');
       return;
     }
@@ -361,17 +452,17 @@ export class EncounterComponent implements OnInit {
     });
   }
 
-  saveConsultation(isCompleted: boolean = false): void {
+  saveConsultation(isCompleted: boolean = false, isSilent: boolean = false): void {
     const activeCmp = this.companyContext.activeCompany();
     const activePat = this.patientsService.activePatient();
     const currentUser = this.authService.currentUser();
 
     if (!activeCmp?.cmp_uuid) {
-      this.toast.error('No hay una clínica seleccionada.');
+      if (!isSilent) this.toast.error('No hay una clínica seleccionada.');
       return;
     }
     if (!activePat?.pat_uuid) {
-      this.toast.error('No hay un paciente activo seleccionado.');
+      if (!isSilent) this.toast.error('No hay un paciente activo seleccionado.');
       return;
     }
 
@@ -379,8 +470,14 @@ export class EncounterComponent implements OnInit {
 
     // Regla de inmutabilidad: no permitir editar consultas firmadas
     if (activeEnc?.enc_status === 'SIGNED_LOCKED') {
-      this.toast.warning('Esta consulta ya fue firmada y bloqueada; no admite modificaciones posteriores.');
+      if (!isSilent) {
+        this.toast.warning('Esta consulta ya fue firmada y bloqueada; no admite modificaciones posteriores.');
+      }
       return;
+    }
+
+    if (isSilent) {
+      this.stickyBar()?.setSavedStatus('Guardando borrador...', 'saving');
     }
 
     const sticky = this.stickyBar()?.getData();
@@ -414,6 +511,13 @@ export class EncounterComponent implements OnInit {
       pgi_improvement: s4?.['soap']?.pgiImprovement ?? null,
     };
 
+    // Cachear en localStorage como red de seguridad
+    if (isCompleted) {
+      this.clearDraftFromLocalStorage(activePat.pat_uuid);
+    } else {
+      this.saveDraftToLocalStorage(activePat.pat_uuid, formData, calculatedScores, treatments);
+    }
+
     const activeTpl = this.templatesService.activeTemplate();
     const templateMeta: EncounterTemplateMeta = {
       tpl_uuid: activeTpl?.tpl_uuid || '',
@@ -446,21 +550,30 @@ export class EncounterComponent implements OnInit {
         next: (res) => {
           const enc = res?.data || this.encountersService.activeEncounter();
           const sessionLabel = enc?.enc_number ? `Sesión #${enc.enc_number}` : 'Consulta';
-          this.stickyBar()?.setSavedStatus(isCompleted ? 'Consulta firmada' : `${sessionLabel} actualizada`);
-          this.toast.success(
-            isCompleted
-              ? `¡${sessionLabel} firmada y bloqueada con éxito!`
-              : `¡${sessionLabel} actualizada correctamente!`
-          );
+          const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+          if (isCompleted) {
+            this.stickyBar()?.setSavedStatus('Consulta firmada', 'saved');
+            this.toast.success(`¡${sessionLabel} firmada y bloqueada con éxito!`);
+          } else if (isSilent) {
+            this.stickyBar()?.setSavedStatus(`Borrador al día (${nowTime})`, 'saved');
+          } else {
+            this.stickyBar()?.setSavedStatus(`${sessionLabel} actualizada`, 'saved');
+            this.toast.success(`¡${sessionLabel} actualizada correctamente!`);
+          }
 
           if (activePat.pat_uuid) {
             this.loadPatientHistory(activePat.pat_uuid);
           }
         },
         error: (err) => {
-          this.stickyBar()?.setSavedStatus('Error al actualizar');
-          const msg = err?.error?.message || err?.message || 'Error al actualizar la consulta.';
-          this.toast.error(msg);
+          if (isSilent) {
+            this.stickyBar()?.setSavedStatus('Guardado en caché local', 'offline');
+          } else {
+            this.stickyBar()?.setSavedStatus('Error al actualizar', 'idle');
+            const msg = err?.error?.message || err?.message || 'Error al actualizar la consulta.';
+            this.toast.error(msg);
+          }
         },
       });
       return;
@@ -469,9 +582,11 @@ export class EncounterComponent implements OnInit {
     // CREACIÓN de nueva sesión en blanco
     const existingOpenSession = this.encountersService.openSession();
     if (existingOpenSession && existingOpenSession.enc_uuid !== activeEnc?.enc_uuid) {
-      this.toast.warning(
-        `El paciente ya tiene la Sesión #${existingOpenSession.enc_number} en curso. No se pueden abrir múltiples sesiones simultáneas; se cargó la sesión abierta.`
-      );
+      if (!isSilent) {
+        this.toast.warning(
+          `El paciente ya tiene la Sesión #${existingOpenSession.enc_number} en curso. No se pueden abrir múltiples sesiones simultáneas; se cargó la sesión abierta.`
+        );
+      }
       this.loadEncounter(existingOpenSession);
       return;
     }
@@ -499,21 +614,30 @@ export class EncounterComponent implements OnInit {
       next: () => {
         const enc = this.encountersService.activeEncounter();
         const sessionLabel = enc?.enc_number ? `Sesión #${enc.enc_number}` : 'Consulta';
-        this.stickyBar()?.setSavedStatus(isCompleted ? 'Consulta firmada' : `${sessionLabel} guardada`);
-        this.toast.success(
-          isCompleted
-            ? `¡${sessionLabel} finalizada y firmada con éxito!`
-            : `¡${sessionLabel} guardada correctamente!`
-        );
+        const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        if (isCompleted) {
+          this.stickyBar()?.setSavedStatus('Consulta firmada', 'saved');
+          this.toast.success(`¡${sessionLabel} finalizada y firmada con éxito!`);
+        } else if (isSilent) {
+          this.stickyBar()?.setSavedStatus(`Borrador al día (${nowTime})`, 'saved');
+        } else {
+          this.stickyBar()?.setSavedStatus(`${sessionLabel} guardada`, 'saved');
+          this.toast.success(`¡${sessionLabel} guardada correctamente!`);
+        }
 
         if (activePat.pat_uuid) {
           this.loadPatientHistory(activePat.pat_uuid);
         }
       },
       error: (err) => {
-        this.stickyBar()?.setSavedStatus('Error al guardar');
-        const msg = err?.error?.message || err?.message || 'Error al guardar la consulta.';
-        this.toast.error(msg);
+        if (isSilent) {
+          this.stickyBar()?.setSavedStatus('Guardado en caché local', 'offline');
+        } else {
+          this.stickyBar()?.setSavedStatus('Error al guardar', 'idle');
+          const msg = err?.error?.message || err?.message || 'Error al guardar la consulta.';
+          this.toast.error(msg);
+        }
       },
     });
   }
