@@ -1,4 +1,4 @@
-import { Component, output, signal, computed } from '@angular/core';
+import { Component, input, output, signal, computed } from '@angular/core';
 import { Clinical3dViewerComponent } from '@components/clinical-3d-viewer/clinical-3d-viewer.component';
 import {
   SelectedStructureEvent,
@@ -18,6 +18,7 @@ export interface OxfordItem {
   styleUrl: './stage-2-physical-exam.component.scss',
 })
 export class Stage2PhysicalExamComponent {
+  readonly isReadonly = input<boolean>(false);
   readonly prevStage = output<number>();
   readonly nextStage = output<number>();
 

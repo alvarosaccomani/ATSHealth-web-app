@@ -46,6 +46,7 @@ export interface ObstetricHistoryState {
 })
 export class Stage1AnamnesisComponent {
   readonly sex = input<BiologicalSex>('femenino');
+  readonly isReadonly = input<boolean>(false);
   readonly nextStage = output<number>();
 
   // Consentimiento

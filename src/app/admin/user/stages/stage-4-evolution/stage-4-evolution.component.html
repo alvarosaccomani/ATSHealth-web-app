@@ -1,4 +1,19 @@
 <div class="space-y-6">
+
+  <!-- Banner Institucional de Consulta Firmada -->
+  @if (isReadonly()) {
+    <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex items-center gap-3 text-xs text-amber-900 dark:text-amber-200 shadow-2xs">
+      <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-lock text-sm"></i>
+      </div>
+      <div>
+        <p class="font-bold uppercase text-[10px] tracking-wider text-amber-800 dark:text-amber-400">Consulta Firmada & Bloqueada</p>
+        <p class="text-xs font-medium mt-0.5">Esta etapa se encuentra en modo solo lectura para garantizar la inmutabilidad de la historia clínica digital.</p>
+      </div>
+    </div>
+  }
+
+  <div [class.pointer-events-none]="isReadonly()" [class.opacity-90]="isReadonly()" class="space-y-6">
   
   <!-- Card A: Evolución Clínica Estructurada (Formato SOAP) -->
   <div class="bg-white dark:bg-darkBg-800 rounded-2xl p-6 border border-slate-200 dark:border-darkBg-700 shadow-xs transition-colors space-y-4">
@@ -117,6 +132,8 @@
 
   </div>
 
+  </div>
+
   @if (isCompleted()) {
     <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-3 animate-fadeIn">
       <i class="fa-solid fa-circle-check text-xl text-emerald-600"></i>
@@ -136,13 +153,20 @@
       <i class="fa-solid fa-arrow-left"></i>
       <span>Volver a Plan de Tratamiento</span>
     </button>
-    <button 
-      type="button" 
-      (click)="finishConsultation()" 
-      class="px-6 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer">
-      <i class="fa-solid fa-check-double"></i>
-      <span>Cerrar & Firmar Consulta Digital</span>
-    </button>
+    @if (!isReadonly()) {
+      <button 
+        type="button" 
+        (click)="finishConsultation()" 
+        class="px-6 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-check-double"></i>
+        <span>Cerrar & Firmar Consulta Digital</span>
+      </button>
+    } @else {
+      <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+        <i class="fa-solid fa-lock text-xs"></i>
+        <span>Consulta Firmada & Sellada</span>
+      </span>
+    }
   </div>
 
 </div>

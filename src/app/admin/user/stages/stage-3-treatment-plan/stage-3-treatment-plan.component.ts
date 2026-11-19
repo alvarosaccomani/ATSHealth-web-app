@@ -1,4 +1,4 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { SessionComparisonService } from '@services/session-comparison.service';
 
 export interface CustomTreatment {
@@ -29,6 +29,7 @@ export interface SessionLogEntry {
   styleUrl: './stage-3-treatment-plan.component.scss',
 })
 export class Stage3TreatmentPlanComponent {
+  readonly isReadonly = input<boolean>(false);
   readonly sessionComparisonService = inject(SessionComparisonService);
   readonly prevStage = output<number>();
   readonly nextStage = output<number>();

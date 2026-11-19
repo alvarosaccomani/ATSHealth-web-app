@@ -1,5 +1,20 @@
 <div class="space-y-6">
 
+  <!-- Banner Institucional de Consulta Firmada -->
+  @if (isReadonly()) {
+    <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex items-center gap-3 text-xs text-amber-900 dark:text-amber-200 shadow-2xs">
+      <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-lock text-sm"></i>
+      </div>
+      <div>
+        <p class="font-bold uppercase text-[10px] tracking-wider text-amber-800 dark:text-amber-400">Consulta Firmada & Bloqueada</p>
+        <p class="text-xs font-medium mt-0.5">Esta etapa se encuentra en modo solo lectura para garantizar la inmutabilidad de la historia clínica digital.</p>
+      </div>
+    </div>
+  }
+
+  <div [class.pointer-events-none]="isReadonly()" [class.opacity-90]="isReadonly()" class="space-y-6">
+
   <!-- Banner de Continuidad Clínica: Lo que se planificó en la sesión anterior -->
   @if (plannedForToday()) {
     <div class="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
@@ -532,6 +547,8 @@
       </div>
       <span class="text-[11px] font-semibold text-slate-400 hidden sm:inline">Calculado en tiempo real</span>
     </div>
+
+  </div>
 
   </div>
 

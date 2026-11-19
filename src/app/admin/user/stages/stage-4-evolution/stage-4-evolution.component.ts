@@ -4,6 +4,7 @@ import {
   ElementRef,
   OnDestroy,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -19,6 +20,7 @@ declare const Chart: any;
   styleUrl: './stage-4-evolution.component.scss',
 })
 export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
+  readonly isReadonly = input<boolean>(false);
   readonly prevStage = output<number>();
   readonly completeConsultation = output<void>();
 
