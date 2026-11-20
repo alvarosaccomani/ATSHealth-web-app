@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@services/auth.service';
 import { CompanyContextService } from '@services/company-context.service';
 import { ToastService } from '@services/toast.service';
@@ -7,7 +7,7 @@ import { ToastService } from '@services/toast.service';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
