@@ -22,6 +22,11 @@ export const AUTH_ROUTES: Routes = [
         loadComponent: () =>
           import('./forgot-password/forgot-password.component').then((c) => c.ForgotPasswordComponent),
       },
+      {
+        path: 'reset-password/:usr_ResetPasswordToken',
+        loadComponent: () =>
+          import('./reset-password/reset-password.component').then((c) => c.ResetPasswordComponent),
+      },
     ],
   },
 ];
