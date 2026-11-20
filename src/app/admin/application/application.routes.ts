@@ -27,6 +27,11 @@ export const APPLICATION_ROUTES: Routes = [
         loadComponent: () =>
           import('./items/items.component').then((c) => c.ItemsComponent),
       },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./users/users.component').then((c) => c.UsersComponent),
+      },
     ],
   },
 ];
