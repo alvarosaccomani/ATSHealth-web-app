@@ -90,6 +90,13 @@ export interface ConfirmAccountPayload {
 }
 
 /**
+ * @description Payload para solicitar el restablecimiento de contraseña vía email.
+ */
+export interface ForgotPasswordPayload {
+  usr_email: string;
+}
+
+/**
  * @description Respuesta de datos tras iniciar sesión con éxito.
  */
 export interface AuthData {
