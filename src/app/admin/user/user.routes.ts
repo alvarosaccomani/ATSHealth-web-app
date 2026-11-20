@@ -78,6 +78,14 @@ export const USER_ROUTES: Routes = [
           ),
       },
       {
+        path: 'profile',
+        canActivate: [hasCompanyGuard],
+        loadComponent: () =>
+          import('./user-profile/user-profile.component').then(
+            (c) => c.UserProfileComponent
+          ),
+      },
+      {
         path: '',
         redirectTo: 'patients',
         pathMatch: 'full',
