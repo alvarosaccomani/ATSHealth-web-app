@@ -149,6 +149,13 @@
 
             <!-- Items de perfil -->
             <div class="py-1">
+              <a
+                routerLink="/admin/user/profile"
+                (click)="isUserDropdownOpen.set(false)"
+                class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:bg-slate-50 dark:hover:bg-darkBg-700 transition-colors cursor-pointer">
+                <i class="fa-solid fa-user-doctor text-xs text-brand-600 dark:text-brand-400"></i>
+                <span>Mi Perfil Profesional</span>
+              </a>
               @if (companyContext.isAdmin()) {
                 <a
                   routerLink="/admin/user/company-profile"
