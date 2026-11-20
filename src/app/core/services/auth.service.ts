@@ -2,7 +2,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthData, AuthSingleResult, AuthUser, LoginCredentials } from '@interfaces/auth';
+import { AuthData, AuthSingleResult, AuthUser, LoginCredentials, RegisterPayload } from '@interfaces/auth';
+import { SingleResult } from '@interfaces/common';
 import { CompanyContextService } from '@services/company-context.service';
 
 @Injectable({
@@ -79,6 +80,38 @@ export class AuthService {
               err?.error?.error ||
               err?.message ||
               'No se pudo conectar con el servicio de autenticación.';
+            this.errorMessage.set(msg);
+          },
+        })
+      );
+  }
+
+  /**
+   * @description Realiza el autoregistro público de un nuevo usuario en la plataforma.
+   *
+   * @param payload Datos del nuevo usuario a registrar.
+   * @returns Observable con la respuesta del registro.
+   */
+  register(payload: RegisterPayload): Observable<SingleResult<AuthUser>> {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    const headers = new HttpHeaders().set('content-type', 'application/json');
+
+    return this.http
+      .post<SingleResult<AuthUser>>(`${environment.apiUrl}register`, payload, { headers })
+      .pipe(
+        tap({
+          next: () => {
+            this.isLoading.set(false);
+          },
+          error: (err) => {
+            this.isLoading.set(false);
+            const msg =
+              err?.error?.message ||
+              err?.error?.error ||
+              err?.message ||
+              'No se pudo completar el registro del usuario.';
             this.errorMessage.set(msg);
           },
         })
