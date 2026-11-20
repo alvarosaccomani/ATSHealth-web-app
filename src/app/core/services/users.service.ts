@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthUser, UpdateUserProfilePayload } from '@interfaces/auth';
+import { AuthUser, CreateUserPayload, UpdateUserProfilePayload } from '@interfaces/auth';
 
 @Injectable({
   providedIn: 'root'
@@ -42,10 +42,26 @@ export class UsersService {
   }
 
   /**
+   * @description Crea un nuevo usuario en el sistema.
+   */
+  public createUser(payload: CreateUserPayload): Observable<{ success: boolean; message: string; data: AuthUser }> {
+    const headers = new HttpHeaders().set('content-type', 'application/json');
+    return this._http.post<{ success: boolean; message: string; data: AuthUser }>(`${environment.apiUrl}user`, payload, { headers });
+  }
+
+  /**
    * @description Actualiza el perfil de un usuario.
    */
   public updateUser(usr_uuid: string, payload: UpdateUserProfilePayload): Observable<{ data: AuthUser }> {
     const headers = new HttpHeaders().set('content-type', 'application/json');
     return this._http.put<{ data: AuthUser }>(`${environment.apiUrl}user/${usr_uuid}`, payload, { headers });
+  }
+
+  /**
+   * @description Da de baja a un usuario del sistema por su UUID.
+   */
+  public deleteUser(usr_uuid: string): Observable<{ success: boolean; message: string }> {
+    const headers = new HttpHeaders().set('content-type', 'application/json');
+    return this._http.delete<{ success: boolean; message: string }>(`${environment.apiUrl}user/${usr_uuid}`, { headers });
   }
 }
