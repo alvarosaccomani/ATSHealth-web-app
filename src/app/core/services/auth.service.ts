@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthData, AuthSingleResult, AuthUser, ConfirmAccountPayload, ForgotPasswordPayload, LoginCredentials, RegisterPayload } from '@interfaces/auth';
+import { AuthData, AuthSingleResult, AuthUser, ConfirmAccountPayload, ForgotPasswordPayload, LoginCredentials, RegisterPayload, ResetPasswordPayload } from '@interfaces/auth';
 import { SingleResult } from '@interfaces/common';
 import { CompanyContextService } from '@services/company-context.service';
 
@@ -143,6 +143,21 @@ export class AuthService {
     const headers = new HttpHeaders().set('content-type', 'application/json');
     return this.http.post<any>(
       `${environment.apiUrl}forgot-password`,
+      payload,
+      { headers }
+    );
+  }
+
+  /**
+   * @description Restablece la contraseña de usuario con el token de recuperación.
+   *
+   * @param payload Objeto con el token y la nueva contraseña.
+   * @returns Observable con el resultado del restablecimiento.
+   */
+  resetPassword(payload: ResetPasswordPayload): Observable<any> {
+    const headers = new HttpHeaders().set('content-type', 'application/json');
+    return this.http.post<any>(
+      `${environment.apiUrl}reset-password`,
       payload,
       { headers }
     );
