@@ -17,6 +17,11 @@ export const AUTH_ROUTES: Routes = [
         loadComponent: () =>
           import('./account-confirmed/account-confirmed.component').then((c) => c.AccountConfirmedComponent),
       },
+      {
+        path: 'forgot-password',
+        loadComponent: () =>
+          import('./forgot-password/forgot-password.component').then((c) => c.ForgotPasswordComponent),
+      },
     ],
   },
 ];
