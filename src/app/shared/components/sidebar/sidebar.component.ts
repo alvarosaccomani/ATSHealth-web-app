@@ -76,6 +76,12 @@ export class SidebarComponent {
       adminOnly: true,
     },
     {
+      label: 'Matriz de Permisos',
+      icon: 'fa-shield-halved',
+      route: '/admin/application/roles-matrix',
+      adminOnly: true,
+    },
+    {
       label: 'Estadísticas & Reportes',
       icon: 'fa-chart-pie',
       route: '/admin/application/reports',
