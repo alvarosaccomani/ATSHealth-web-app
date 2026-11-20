@@ -18,10 +18,32 @@ export interface AuthUser {
   usr_nick: string;
   usr_image?: string | null;
   usr_bio?: string | null;
+  usr_license?: string | null;
+  usr_license_mn?: string | null;
+  usr_license_mp?: string | null;
+  usr_phone?: string | null;
+  usr_specialty?: string | null;
   usr_socket?: string | null;
   usr_online?: boolean;
   usr_createdat?: Date | string;
   usr_updatedat?: Date | string;
+}
+
+/**
+ * @description Payload para actualizar el perfil del usuario autenticado.
+ */
+export interface UpdateUserProfilePayload {
+  usr_name: string;
+  usr_surname: string;
+  usr_nick: string;
+  usr_email?: string;
+  usr_bio?: string | null;
+  usr_license?: string | null;
+  usr_license_mn?: string | null;
+  usr_license_mp?: string | null;
+  usr_phone?: string | null;
+  usr_specialty?: string | null;
+  usr_image?: string | null;
 }
 
 /**
