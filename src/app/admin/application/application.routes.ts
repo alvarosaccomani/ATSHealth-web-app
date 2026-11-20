@@ -32,6 +32,13 @@ export const APPLICATION_ROUTES: Routes = [
         loadComponent: () =>
           import('./users/users.component').then((c) => c.UsersComponent),
       },
+      {
+        path: 'roles-matrix',
+        loadComponent: () =>
+          import('./roles-matrix/roles-matrix.component').then(
+            (c) => c.RolesMatrixComponent
+          ),
+      },
     ],
   },
 ];
