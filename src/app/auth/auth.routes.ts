@@ -7,6 +7,11 @@ export const AUTH_ROUTES: Routes = [
     children: [
       { path: 'login', loadComponent: () => import('./login/login.component').then((c) => c.LoginComponent) },
       { path: 'register', loadComponent: () => import('./register/register.component').then((c) => c.RegisterComponent) },
+      {
+        path: 'account-created/:usr_email',
+        loadComponent: () =>
+          import('./account-created/account-created.component').then((c) => c.AccountCreatedComponent),
+      },
     ],
   },
 ];
