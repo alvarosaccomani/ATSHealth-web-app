@@ -37,6 +37,25 @@ export interface UpdateUserProfilePayload {
   usr_surname: string;
   usr_nick: string;
   usr_email?: string;
+  usr_password?: string;
+  usr_bio?: string | null;
+  usr_license?: string | null;
+  usr_license_mn?: string | null;
+  usr_license_mp?: string | null;
+  usr_phone?: string | null;
+  usr_specialty?: string | null;
+  usr_image?: string | null;
+}
+
+/**
+ * @description Payload para crear un nuevo usuario en la plataforma.
+ */
+export interface CreateUserPayload {
+  usr_name: string;
+  usr_surname: string;
+  usr_nick: string;
+  usr_email: string;
+  usr_password?: string;
   usr_bio?: string | null;
   usr_license?: string | null;
   usr_license_mn?: string | null;
