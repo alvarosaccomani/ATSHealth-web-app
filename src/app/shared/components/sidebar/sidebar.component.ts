@@ -70,6 +70,12 @@ export class SidebarComponent {
       adminOnly: true,
     },
     {
+      label: 'Usuarios Globales',
+      icon: 'fa-users-gear',
+      route: '/admin/application/users',
+      adminOnly: true,
+    },
+    {
       label: 'Estadísticas & Reportes',
       icon: 'fa-chart-pie',
       route: '/admin/application/reports',
