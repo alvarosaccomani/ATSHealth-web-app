@@ -4,9 +4,13 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { UsersService } from '@services/users.service';
 import { UserMetadataService } from '@services/user-metadata.service';
 import { UserRolesCompanyService } from '@services/user-roles-company.service';
+import { CompanyService } from '@services/company.service';
+import { RolesService } from '@services/roles.service';
 import { ToastService } from '@services/toast.service';
 import { AuthUser, CreateUserPayload, UpdateUserProfilePayload } from '@interfaces/auth';
 import { UserRolCompanyInterface } from '@interfaces/user-rol-company';
+import { CompanyEntity } from '@interfaces/company';
+import { RolEntity } from '@interfaces/rol';
 
 @Component({
   selector: 'app-users',
@@ -20,6 +24,8 @@ export class UsersComponent implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly userMetadataService = inject(UserMetadataService);
   private readonly userRolesCompanyService = inject(UserRolesCompanyService);
+  private readonly companyService = inject(CompanyService);
+  private readonly rolesService = inject(RolesService);
   private readonly toast = inject(ToastService);
 
   // Estados reactivos principales
@@ -40,6 +46,11 @@ export class UsersComponent implements OnInit {
   readonly selectedUserCompanies = signal<UserRolCompanyInterface[]>([]);
   readonly isLoadingDetails = signal<boolean>(false);
   readonly userToDelete = signal<AuthUser | null>(null);
+
+  // Catálogos para membresía en modal de detalle
+  readonly availableCompanies = signal<CompanyEntity[]>([]);
+  readonly availableRoles = signal<RolEntity[]>([]);
+  readonly isAddingMembership = signal<boolean>(false);
 
   // Formularios reactivos
   addUserForm: FormGroup = this.fb.group({
@@ -67,6 +78,11 @@ export class UsersComponent implements OnInit {
     usr_bio: [''],
   });
 
+  addMembershipForm: FormGroup = this.fb.group({
+    cmp_uuid: ['', [Validators.required]],
+    rol_uuid: ['', [Validators.required]],
+  });
+
   // Lista computada filtrada
   readonly filteredUsers = computed(() => {
     const q = this.filterQuery().trim().toLowerCase();
@@ -89,6 +105,12 @@ export class UsersComponent implements OnInit {
     });
   });
 
+  // Computado de empresas aún no asignadas al usuario seleccionado
+  readonly unassignedCompanies = computed(() => {
+    const assigned = new Set(this.selectedUserCompanies().map((c) => c.cmp_uuid));
+    return this.availableCompanies().filter((cmp) => !assigned.has(cmp.cmp_uuid));
+  });
+
   ngOnInit(): void {
     this.loadUsers();
   }
@@ -101,7 +123,7 @@ export class UsersComponent implements OnInit {
         const list: AuthUser[] = res?.data || (Array.isArray(res) ? res : []);
         this.users.set(list);
       },
-      error: (err) => {
+      error: () => {
         this.isLoading.set(false);
         this.toast.error('No se pudo cargar la lista de usuarios globales.');
       },
@@ -154,7 +176,6 @@ export class UsersComponent implements OnInit {
         const created = res?.data;
         const newUuid = created?.usr_uuid;
 
-        // Guardar metadatos complementarios si se especificaron
         if (newUuid && (mn || mp || payload.usr_specialty || payload.usr_phone)) {
           const metaMap: Record<string, string | null> = {
             [UserMetadataService.KEY_LICENSE_MN]: mn,
@@ -194,7 +215,6 @@ export class UsersComponent implements OnInit {
       usr_bio: user.usr_bio || '',
     });
 
-    // Cargar metadatos frescos desde usrmd_usermetadata
     this.userMetadataService.getUserMetadata(user.usr_uuid).subscribe({
       next: (meta) => {
         if (meta && Object.keys(meta).length > 0) {
@@ -259,7 +279,6 @@ export class UsersComponent implements OnInit {
       payload.usr_password = formVal.usr_password.trim();
     }
 
-    // 1. Guardar metadatos en usrmd_usermetadata
     const metaMap: Record<string, string | null> = {
       [UserMetadataService.KEY_LICENSE_MN]: mn,
       [UserMetadataService.KEY_LICENSE_MP]: mp,
@@ -268,7 +287,6 @@ export class UsersComponent implements OnInit {
     };
     this.userMetadataService.saveUserMetadata(current.usr_uuid, metaMap).subscribe();
 
-    // 2. Actualizar datos base en usr_users
     this.usersService.updateUser(current.usr_uuid, payload).subscribe({
       next: () => {
         this.isSaving.set(false);
@@ -291,6 +309,7 @@ export class UsersComponent implements OnInit {
     this.isDetailModalOpen.set(true);
     this.selectedUserMetadata.set({});
     this.selectedUserCompanies.set([]);
+    this.isAddingMembership.set(false);
 
     // Cargar metadatos
     this.userMetadataService.getUserMetadata(user.usr_uuid).subscribe({
@@ -299,8 +318,35 @@ export class UsersComponent implements OnInit {
       },
     });
 
-    // Cargar clínicas y roles
-    this.userRolesCompanyService.getUserRolesCompanyByUser(user.usr_uuid).subscribe({
+    // Cargar clínicas asignadas
+    this.loadUserCompanies(user.usr_uuid);
+
+    // Cargar catálogo de clínicas para selector
+    this.companyService.getCompanies().subscribe({
+      next: (res) => {
+        const list = res?.data || (Array.isArray(res) ? res : []);
+        this.availableCompanies.set(list);
+        if (list.length > 0) {
+          this.addMembershipForm.get('cmp_uuid')?.setValue(list[0].cmp_uuid);
+        }
+      },
+    });
+
+    // Cargar catálogo de roles
+    this.rolesService.getRoles().subscribe({
+      next: (res) => {
+        const list = res?.data || (Array.isArray(res) ? res : []);
+        this.availableRoles.set(list);
+        if (list.length > 0) {
+          this.addMembershipForm.get('rol_uuid')?.setValue(list[0].rol_uuid);
+        }
+      },
+    });
+  }
+
+  loadUserCompanies(usr_uuid: string): void {
+    this.isLoadingDetails.set(true);
+    this.userRolesCompanyService.getUserRolesCompanyByUser(usr_uuid).subscribe({
       next: (res) => {
         this.isLoadingDetails.set(false);
         const list: UserRolCompanyInterface[] = res?.data || (Array.isArray(res) ? res : []);
@@ -317,6 +363,97 @@ export class UsersComponent implements OnInit {
     this.selectedUser.set(null);
     this.selectedUserMetadata.set({});
     this.selectedUserCompanies.set([]);
+    this.isAddingMembership.set(false);
+  }
+
+  toggleAddMembership(): void {
+    const nextState = !this.isAddingMembership();
+    this.isAddingMembership.set(nextState);
+    if (nextState) {
+      const unassigned = this.unassignedCompanies();
+      const firstCmpUuid = unassigned.length > 0 ? unassigned[0].cmp_uuid : '';
+      const roles = this.availableRoles();
+      const firstRolUuid = roles.length > 0 ? roles[0].rol_uuid : '';
+
+      this.addMembershipForm.reset({
+        cmp_uuid: firstCmpUuid,
+        rol_uuid: firstRolUuid,
+      });
+    }
+  }
+
+  // --- OPERACIONES DE MEMBRESÍA EN FICHA DEL USUARIO ---
+  submitAddMembership(): void {
+    const user = this.selectedUser();
+    if (!user?.usr_uuid) return;
+
+    if (this.addMembershipForm.invalid) {
+      this.addMembershipForm.markAllAsTouched();
+      return;
+    }
+
+    const { cmp_uuid, rol_uuid } = this.addMembershipForm.value;
+
+    this.userRolesCompanyService.saveUserRolCompany({
+      cmp_uuid,
+      usr_uuid: user.usr_uuid,
+      rol_uuid,
+    }).subscribe({
+      next: () => {
+        this.toast.success('Usuario vinculado a la clínica con éxito.');
+        this.isAddingMembership.set(false);
+        this.loadUserCompanies(user.usr_uuid);
+      },
+      error: (err) => {
+        const msg = err?.error?.message || err?.error?.error || 'No se pudo vincular a la clínica.';
+        this.toast.error(msg);
+      },
+    });
+  }
+
+  updateMembershipRole(membership: UserRolCompanyInterface, new_rol_uuid: string): void {
+    if (!new_rol_uuid || new_rol_uuid === membership.rol_uuid) return;
+
+    this.userRolesCompanyService.changeMemberRole(
+      membership.cmp_uuid,
+      membership.usr_uuid,
+      membership.rol_uuid,
+      new_rol_uuid
+    ).subscribe({
+      next: () => {
+        this.toast.success('Rol en la clínica actualizado con éxito.');
+        if (this.selectedUser()) {
+          this.loadUserCompanies(this.selectedUser()!.usr_uuid);
+        }
+      },
+      error: (err) => {
+        const msg = err?.error?.message || 'Error al actualizar el rol en la clínica.';
+        this.toast.error(msg);
+      },
+    });
+  }
+
+  removeMembership(membership: UserRolCompanyInterface): void {
+    const cmpName = membership.cmp?.cmp_name || 'esta clínica';
+    const confirmDelete = confirm(`¿Desvincular al usuario de "${cmpName}"?`);
+    if (!confirmDelete) return;
+
+    this.userRolesCompanyService.deleteUserRolCompany(
+      membership.cmp_uuid,
+      membership.usr_uuid,
+      membership.rol_uuid
+    ).subscribe({
+      next: () => {
+        this.toast.success(`Membresía en "${cmpName}" revocada con éxito.`);
+        if (this.selectedUser()) {
+          this.loadUserCompanies(this.selectedUser()!.usr_uuid);
+        }
+      },
+      error: (err) => {
+        const msg = err?.error?.message || 'Error al desvincular de la clínica.';
+        this.toast.error(msg);
+      },
+    });
   }
 
   // --- BAJA DE USUARIO ---
