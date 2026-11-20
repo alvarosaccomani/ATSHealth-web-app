@@ -106,10 +106,10 @@ export class RegisterComponent {
     };
 
     this.authService.register(payload).subscribe({
-      next: (res) => {
+      next: () => {
         this.isLoading.set(false);
-        this.isSuccess.set(true);
-        this.toast.success('¡Cuenta creada con éxito! Ya podés iniciar sesión.');
+        this.toast.success('¡Registro completado! Te enviamos un email de confirmación.');
+        this.router.navigate(['/auth/account-created', payload.usr_email]);
       },
       error: (err) => {
         this.isLoading.set(false);
