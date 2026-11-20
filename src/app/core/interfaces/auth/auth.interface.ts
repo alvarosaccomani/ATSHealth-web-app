@@ -97,6 +97,14 @@ export interface ForgotPasswordPayload {
 }
 
 /**
+ * @description Payload para restablecer la contraseña utilizando el token recibido.
+ */
+export interface ResetPasswordPayload {
+  token: string;
+  newPassword: string;
+}
+
+/**
  * @description Respuesta de datos tras iniciar sesión con éxito.
  */
 export interface AuthData {
