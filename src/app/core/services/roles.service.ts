@@ -43,4 +43,28 @@ export class RolesService {
     const headers = new HttpHeaders().set('content-type', 'application/json');
     return this._http.get<{ data: any }>(`${environment.apiUrl}rol/${rol_uuid}`, { headers });
   }
+
+  /**
+   * Crea un nuevo rol.
+   */
+  public createRol(rol_name: string): Observable<{ success: boolean; data: any }> {
+    const headers = new HttpHeaders().set('content-type', 'application/json');
+    return this._http.post<{ success: boolean; data: any }>(`${environment.apiUrl}rol`, { rol_name }, { headers });
+  }
+
+  /**
+   * Actualiza un rol existente.
+   */
+  public updateRol(rol_uuid: string, rol_name: string): Observable<{ success: boolean; data: any }> {
+    const headers = new HttpHeaders().set('content-type', 'application/json');
+    return this._http.put<{ success: boolean; data: any }>(`${environment.apiUrl}rol/${rol_uuid}`, { rol_name }, { headers });
+  }
+
+  /**
+   * Elimina un rol por su UUID.
+   */
+  public deleteRol(rol_uuid: string): Observable<{ success: boolean; data: any }> {
+    const headers = new HttpHeaders().set('content-type', 'application/json');
+    return this._http.delete<{ success: boolean; data: any }>(`${environment.apiUrl}rol/${rol_uuid}`, { headers });
+  }
 }
