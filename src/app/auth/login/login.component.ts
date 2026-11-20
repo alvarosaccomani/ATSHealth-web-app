@@ -52,7 +52,7 @@ export class LoginComponent {
     const passVal = this.password().trim();
 
     if (!emailVal || !passVal) {
-      const msg = 'Por favor ingresá tu email profesional y contraseña.';
+      const msg = 'Por favor ingresá tu usuario o email y contraseña.';
       this.errorMessage.set(msg);
       this.toast.warning(msg);
       return;
