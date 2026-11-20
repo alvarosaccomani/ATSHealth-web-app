@@ -99,6 +99,13 @@ export class AuthService {
     }
   }
 
+  /**
+   * @description Actualiza el estado reactivo del usuario en memoria y en localStorage.
+   */
+  updateCurrentUserState(updatedUser: AuthUser): void {
+    this.setUser(updatedUser);
+  }
+
   private setToken(token: string): void {
     this._token.set(token);
     if (typeof localStorage !== 'undefined') {
