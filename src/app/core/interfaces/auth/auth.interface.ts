@@ -83,6 +83,13 @@ export interface RegisterPayload {
 }
 
 /**
+ * @description Payload para confirmar la cuenta de usuario mediante el token recibido por email.
+ */
+export interface ConfirmAccountPayload {
+  token: string;
+}
+
+/**
  * @description Respuesta de datos tras iniciar sesión con éxito.
  */
 export interface AuthData {
