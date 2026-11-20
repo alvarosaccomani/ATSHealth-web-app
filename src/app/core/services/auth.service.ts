@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthData, AuthSingleResult, AuthUser, ConfirmAccountPayload, LoginCredentials, RegisterPayload } from '@interfaces/auth';
+import { AuthData, AuthSingleResult, AuthUser, ConfirmAccountPayload, ForgotPasswordPayload, LoginCredentials, RegisterPayload } from '@interfaces/auth';
 import { SingleResult } from '@interfaces/common';
 import { CompanyContextService } from '@services/company-context.service';
 
@@ -129,6 +129,21 @@ export class AuthService {
     return this.http.post<any>(
       `${environment.apiUrl}confirm-account`,
       { token },
+      { headers }
+    );
+  }
+
+  /**
+   * @description Solicita el restablecimiento de contraseña vía correo electrónico.
+   *
+   * @param payload Objeto con el email del usuario.
+   * @returns Observable con el resultado del envío.
+   */
+  forgotPassword(payload: ForgotPasswordPayload): Observable<any> {
+    const headers = new HttpHeaders().set('content-type', 'application/json');
+    return this.http.post<any>(
+      `${environment.apiUrl}forgot-password`,
+      payload,
       { headers }
     );
   }
