@@ -78,7 +78,7 @@
               <th class="py-3.5 px-4">Email</th>
               <th class="py-3.5 px-4">Rol Asignado</th>
               <th class="py-3.5 px-4">Identificador Usuario</th>
-              <th class="py-3.5 px-4 sm:px-6 text-right">Acción</th>
+              <th class="py-3.5 px-4 sm:px-6 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-darkBg-700 text-slate-700 dark:text-slate-300">
@@ -116,13 +116,23 @@
                 </td>
 
                 <td class="py-3.5 px-4 sm:px-6 text-right">
-                  <button
-                    type="button"
-                    (click)="removeMember(item)"
-                    title="Desvincular miembro"
-                    class="p-2 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer">
-                    <i class="fa-solid fa-trash-can text-xs"></i>
-                  </button>
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      (click)="openEditRoleModal(item)"
+                      title="Cambiar rol en esta clínica"
+                      class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-darkBg-700 transition cursor-pointer">
+                      <i class="fa-solid fa-user-shield text-xs"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="confirmRemoveMember(item)"
+                      title="Desvincular de la clínica"
+                      class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer">
+                      <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                  </div>
                 </td>
               </tr>
             }
@@ -132,20 +142,20 @@
     }
   </div>
 
-  <!-- MODAL: SUMAR / VINCULAR MIEMBRO POR BÚSQUEDA HUMANA -->
+  <!-- MODAL: SUMAR / VINCULAR MIEMBRO -->
   @if (isAddModalOpen()) {
     <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
-      <div class="bg-white dark:bg-darkBg-800 rounded-3xl border border-slate-200 dark:border-darkBg-700 shadow-2xl w-full max-w-lg p-6 sm:p-8 relative">
+      <div class="bg-white dark:bg-darkBg-800 rounded-3xl border border-slate-200 dark:border-darkBg-700 shadow-2xl w-full max-w-lg p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
         
         <!-- Header Modal -->
-        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-darkBg-700 mb-6">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-darkBg-700 mb-5">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 flex items-center justify-center font-bold text-sm">
               <i class="fa-solid fa-user-plus"></i>
             </div>
             <div>
               <h3 class="text-base font-bold text-slate-900 dark:text-white">Sumar Profesional a la Clínica</h3>
-              <p class="text-xs text-slate-400">Buscá por email, nombre o usuario para otorgarle acceso.</p>
+              <p class="text-xs text-slate-400">Incorporá un colaborador existente o crealo en el sistema.</p>
             </div>
           </div>
           <button
@@ -156,102 +166,168 @@
           </button>
         </div>
 
+        <!-- Selector de Modo: Buscar Existente vs Crear Nuevo -->
+        <div class="flex p-1 bg-slate-100 dark:bg-darkBg-900 rounded-xl mb-5">
+          <button
+            type="button"
+            (click)="addMode.set('search')"
+            class="flex-1 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer"
+            [class.bg-white]="addMode() === 'search'"
+            [class.dark:bg-darkBg-750]="addMode() === 'search'"
+            [class.text-slate-900]="addMode() === 'search'"
+            [class.dark:text-white]="addMode() === 'search'"
+            [class.shadow-2xs]="addMode() === 'search'"
+            [class.text-slate-500]="addMode() !== 'search'">
+            Vincular Existente
+          </button>
+          <button
+            type="button"
+            (click)="addMode.set('create')"
+            class="flex-1 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer"
+            [class.bg-white]="addMode() === 'create'"
+            [class.dark:bg-darkBg-750]="addMode() === 'create'"
+            [class.text-slate-900]="addMode() === 'create'"
+            [class.dark:text-white]="addMode() === 'create'"
+            [class.shadow-2xs]="addMode() === 'create'"
+            [class.text-slate-500]="addMode() !== 'create'">
+            Crear y Sumar
+          </button>
+        </div>
+
         <!-- Formulario -->
-        <form [formGroup]="addMemberForm" (ngSubmit)="submitAddMember()" class="space-y-5">
+        <form [formGroup]="addMemberForm" (ngSubmit)="submitAddMember()" class="space-y-4">
           
-          <!-- BUSCADOR HUMANO -->
-          <div class="relative">
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Buscar Profesional Registrado <span class="text-rose-500">*</span>
-            </label>
-            
+          @if (addMode() === 'search') {
+            <!-- MODO: BUSCADOR HUMANO -->
             <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                @if (isSearching()) {
-                  <i class="fa-solid fa-circle-notch fa-spin text-xs text-teal-600"></i>
-                } @else {
-                  <i class="fa-solid fa-magnifying-glass text-xs"></i>
-                }
-              </span>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Buscar Profesional Registrado <span class="text-rose-500">*</span>
+              </label>
+              
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  @if (isSearching()) {
+                    <i class="fa-solid fa-circle-notch fa-spin text-xs text-teal-600"></i>
+                  } @else {
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                  }
+                </span>
 
-              <input
-                type="text"
-                formControlName="search_query"
-                [readOnly]="selectedUser() !== null"
-                placeholder="Escribí el email, nombre o nick del usuario..."
-                class="w-full pl-9 pr-10 py-2.5 rounded-xl text-xs bg-slate-50 dark:bg-darkBg-900 border border-slate-200 dark:border-darkBg-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <input
+                  type="text"
+                  formControlName="search_query"
+                  [readOnly]="selectedUser() !== null"
+                  placeholder="Escribí el email, nombre o nick del usuario..."
+                  class="w-full pl-9 pr-10 py-2.5 rounded-xl text-xs bg-slate-50 dark:bg-darkBg-900 border border-slate-200 dark:border-darkBg-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
 
-              @if (selectedUser()) {
-                <button
-                  type="button"
-                  (click)="clearSelectedUser()"
-                  title="Cambiar profesional"
-                  class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-rose-500 cursor-pointer text-xs">
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
-              }
-            </div>
-
-            <!-- RESULTADOS DEL AUTOCOMPLETADO (DESPLEGABLE) -->
-            @if (!selectedUser() && searchResults().length > 0) {
-              <div class="absolute left-0 right-0 mt-1.5 bg-white dark:bg-darkBg-850 rounded-2xl border border-slate-200 dark:border-darkBg-700 shadow-xl max-h-56 overflow-y-auto z-20 py-1 divide-y divide-slate-100 dark:divide-darkBg-700">
-                @for (user of searchResults(); track user.usr_uuid) {
+                @if (selectedUser()) {
                   <button
                     type="button"
-                    (click)="selectUser(user)"
-                    class="w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-teal-50/60 dark:hover:bg-darkBg-700 transition-colors cursor-pointer">
-                    <div class="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-bold text-xs flex items-center justify-center shrink-0 border border-teal-200/60 dark:border-teal-800">
-                      {{ user.usr_name?.charAt(0) | uppercase }}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                        {{ user.usr_name }} {{ user.usr_surname || '' }}
-                      </p>
-                      <p class="text-[11px] text-slate-400 truncate">
-                        {{ user.usr_email }} · <span class="font-mono text-teal-600 dark:text-teal-400">&#64;{{ user.usr_nick }}</span>
-                      </p>
-                    </div>
-                    <i class="fa-solid fa-plus text-xs text-slate-300 hover:text-teal-600"></i>
+                    (click)="clearSelectedUser()"
+                    title="Cambiar profesional"
+                    class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-rose-500 cursor-pointer text-xs">
+                    <i class="fa-solid fa-xmark"></i>
                   </button>
                 }
               </div>
-            } @else if (!selectedUser() && hasSearched() && searchResults().length === 0 && !isSearching()) {
-              <div class="mt-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-[11px] text-amber-700 dark:text-amber-300 flex items-start gap-2">
-                <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
-                <div>
-                  <p class="font-bold">No se encontró ningún usuario con ese criterio.</p>
-                  <p class="text-[10px] text-amber-600/90 dark:text-amber-400/90 mt-0.5">
-                    Verificá que el profesional ya se haya registrado en PelviCloud con ese correo electrónico.
-                  </p>
-                </div>
-              </div>
-            }
 
-            <!-- TARJETA DEL USUARIO SELECCIONADO -->
-            @if (selectedUser(); as user) {
-              <div class="mt-2.5 p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/80 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-xl bg-teal-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                    {{ user.usr_name?.charAt(0) | uppercase }}
-                  </div>
+              <!-- RESULTADOS DEL AUTOCOMPLETADO (DESPLEGABLE) -->
+              @if (!selectedUser() && searchResults().length > 0) {
+                <div class="absolute left-0 right-0 mt-1.5 bg-white dark:bg-darkBg-850 rounded-2xl border border-slate-200 dark:border-darkBg-700 shadow-xl max-h-56 overflow-y-auto z-20 py-1 divide-y divide-slate-100 dark:divide-darkBg-700">
+                  @for (user of searchResults(); track user.usr_uuid) {
+                    <button
+                      type="button"
+                      (click)="selectUser(user)"
+                      class="w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-teal-50/60 dark:hover:bg-darkBg-700 transition-colors cursor-pointer">
+                      <div class="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-bold text-xs flex items-center justify-center shrink-0 border border-teal-200/60 dark:border-teal-800">
+                        {{ user.usr_name?.charAt(0) | uppercase }}
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                          {{ user.usr_name }} {{ user.usr_surname || '' }}
+                        </p>
+                        <p class="text-[11px] text-slate-400 truncate">
+                          {{ user.usr_email }} · <span class="font-mono text-teal-600 dark:text-teal-400">&#64;{{ user.usr_nick }}</span>
+                        </p>
+                      </div>
+                      <i class="fa-solid fa-plus text-xs text-slate-300 hover:text-teal-600"></i>
+                    </button>
+                  }
+                </div>
+              } @else if (!selectedUser() && hasSearched() && searchResults().length === 0 && !isSearching()) {
+                <div class="mt-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-[11px] text-amber-700 dark:text-amber-300 flex items-start gap-2">
+                  <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
                   <div>
-                    <p class="text-xs font-bold text-teal-950 dark:text-teal-200">
-                      {{ user.usr_name }} {{ user.usr_surname || '' }}
-                    </p>
-                    <p class="text-[11px] text-teal-700 dark:text-teal-400">
-                      {{ user.usr_email }}
+                    <p class="font-bold">No se encontró ningún usuario con ese criterio.</p>
+                    <p class="text-[10px] text-amber-600/90 dark:text-amber-400/90 mt-0.5">
+                      Podés cambiar a la pestaña "Crear y Sumar" para registrarlo en este momento.
                     </p>
                   </div>
                 </div>
+              }
 
-                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                  <i class="fa-solid fa-circle-check"></i> Seleccionado
-                </span>
+              <!-- TARJETA DEL USUARIO SELECCIONADO -->
+              @if (selectedUser(); as user) {
+                <div class="mt-2.5 p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/80 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-teal-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      {{ user.usr_name?.charAt(0) | uppercase }}
+                    </div>
+                    <div>
+                      <p class="text-xs font-bold text-teal-950 dark:text-teal-200">
+                        {{ user.usr_name }} {{ user.usr_surname || '' }}
+                      </p>
+                      <p class="text-[11px] text-teal-700 dark:text-teal-400">
+                        {{ user.usr_email }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <i class="fa-solid fa-circle-check"></i> Seleccionado
+                  </span>
+                </div>
+              }
+            </div>
+          } @else {
+            <!-- MODO: CREACIÓN RÁPIDA -->
+            <div class="space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-darkBg-900 border border-slate-200/70 dark:border-darkBg-700">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nombre *</label>
+                  <input type="text" formControlName="usr_name" placeholder="Ej: Laura" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Apellido *</label>
+                  <input type="text" formControlName="usr_surname" placeholder="Ej: Rossi" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                </div>
               </div>
-            }
-          </div>
 
-          <!-- SELECTOR DE ROL DINÁMICO -->
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nick *</label>
+                  <input type="text" formControlName="usr_nick" placeholder="Ej: lrossi" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Email *</label>
+                  <input type="email" formControlName="usr_email" placeholder="laura@ats.com" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Contraseña Inicial *</label>
+                  <input type="password" formControlName="usr_password" placeholder="Mínimo 6 car." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Especialidad</label>
+                  <input type="text" formControlName="usr_specialty" placeholder="Ej: Kinesiología" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- SELECTOR DE ROL -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -285,19 +361,110 @@
             </button>
             <button
               type="submit"
-              [disabled]="isSubmitting() || !selectedUser()"
+              [disabled]="isSubmitting() || (addMode() === 'search' && !selectedUser())"
               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-teal-600 to-brand-600 hover:from-teal-700 hover:to-brand-700 shadow-md shadow-brand-500/20 disabled:opacity-50 transition-all cursor-pointer">
               @if (isSubmitting()) {
                 <i class="fa-solid fa-circle-notch fa-spin"></i>
-                <span>Asignando...</span>
+                <span>Procesando...</span>
               } @else {
                 <i class="fa-solid fa-check"></i>
-                <span>Confirmar Asignación</span>
+                <span>{{ addMode() === 'search' ? 'Confirmar Asignación' : 'Crear e Incorporar' }}</span>
               }
             </button>
           </div>
         </form>
 
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: CAMBIAR ROL DE MIEMBRO -->
+  @if (isEditRoleModalOpen() && memberToEditRole()) {
+    <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
+      <div class="bg-white dark:bg-darkBg-800 rounded-3xl border border-slate-200 dark:border-darkBg-700 shadow-2xl w-full max-w-md p-6 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-darkBg-700">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 flex items-center justify-center text-xs">
+              <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Cambiar Rol de Miembro</h3>
+              <p class="text-[11px] text-slate-400">{{ memberToEditRole()?.usr?.usr_name }} {{ memberToEditRole()?.usr?.usr_surname }}</p>
+            </div>
+          </div>
+          <button (click)="closeEditRoleModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <form [formGroup]="editRoleForm" (ngSubmit)="submitChangeRole()" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nuevo Rol Asignado</label>
+            <select
+              formControlName="new_rol_uuid"
+              class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer">
+              @for (rol of availableRoles(); track rol.rol_uuid) {
+                <option [value]="rol.rol_uuid">
+                  {{ rol.rol_name | uppercase }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-darkBg-700">
+            <button
+              type="button"
+              (click)="closeEditRoleModal()"
+              class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkBg-700 rounded-xl cursor-pointer">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              [disabled]="isSubmitting()"
+              class="px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-md transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5">
+              @if (isSubmitting()) {
+                <i class="fa-solid fa-circle-notch fa-spin text-xs"></i>
+              }
+              <span>Guardar Rol</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: CONFIRMAR DESVINCULACIÓN -->
+  @if (isDeleteModalOpen() && memberToDelete()) {
+    <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
+      <div class="bg-white dark:bg-darkBg-800 rounded-3xl border border-slate-200 dark:border-darkBg-700 shadow-2xl w-full max-w-md p-6 text-center space-y-4">
+        <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-user-minus"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">¿Desvincular Miembro?</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Estás a punto de desvincular a <strong>{{ memberToDelete()?.usr?.usr_name }} {{ memberToDelete()?.usr?.usr_surname }}</strong> de la clínica <strong>"{{ companyContext.activeCompany()?.cmp_name }}"</strong>.
+            El usuario mantendrá su cuenta en la plataforma pero ya no tendrá acceso a esta clínica.
+          </p>
+        </div>
+        <div class="flex items-center justify-center gap-3 pt-2">
+          <button
+            type="button"
+            (click)="closeDeleteModal()"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkBg-700 rounded-xl cursor-pointer">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="executeRemoveMember()"
+            [disabled]="isSubmitting()"
+            class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-md transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5">
+            @if (isSubmitting()) {
+              <i class="fa-solid fa-circle-notch fa-spin text-xs"></i>
+            }
+            <span>Confirmar Desvinculación</span>
+          </button>
+        </div>
       </div>
     </div>
   }
