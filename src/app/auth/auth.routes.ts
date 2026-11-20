@@ -12,6 +12,11 @@ export const AUTH_ROUTES: Routes = [
         loadComponent: () =>
           import('./account-created/account-created.component').then((c) => c.AccountCreatedComponent),
       },
+      {
+        path: 'account-confirmed/:usr_ConfirmationToken',
+        loadComponent: () =>
+          import('./account-confirmed/account-confirmed.component').then((c) => c.AccountConfirmedComponent),
+      },
     ],
   },
 ];
