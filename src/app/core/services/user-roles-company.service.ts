@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UserRolCompanyResults } from '@interfaces/user-rol-company';
 
@@ -45,6 +45,18 @@ export class UserRolesCompanyService {
   public updateUserRolCompany(cmp_uuid: string, usr_uuid: string, rol_uuid: string, userRolCompany: any): Observable<{ data: any }> {
     const headers = new HttpHeaders().set('content-type', 'application/json');
     return this._http.put<{ data: any }>(`${environment.apiUrl}user-rol-company/${cmp_uuid}/${usr_uuid}/${rol_uuid}`, userRolCompany, { headers });
+  }
+
+  /**
+   * Cambia el rol de un miembro en una clínica reasignando la clave compuesta.
+   */
+  public changeMemberRole(cmp_uuid: string, usr_uuid: string, old_rol_uuid: string, new_rol_uuid: string): Observable<any> {
+    if (old_rol_uuid === new_rol_uuid) {
+      return of({ success: true, message: 'El rol no cambió.' });
+    }
+    return this.deleteUserRolCompany(cmp_uuid, usr_uuid, old_rol_uuid).pipe(
+      switchMap(() => this.saveUserRolCompany({ cmp_uuid, usr_uuid, rol_uuid: new_rol_uuid }))
+    );
   }
 
   /**
