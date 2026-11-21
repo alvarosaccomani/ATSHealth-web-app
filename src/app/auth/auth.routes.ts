@@ -27,6 +27,11 @@ export const AUTH_ROUTES: Routes = [
         loadComponent: () =>
           import('./reset-password/reset-password.component').then((c) => c.ResetPasswordComponent),
       },
+      {
+        path: 'sso',
+        loadComponent: () =>
+          import('./sso-callback/sso-callback.component').then((c) => c.SsoCallbackComponent),
+      },
     ],
   },
 ];
