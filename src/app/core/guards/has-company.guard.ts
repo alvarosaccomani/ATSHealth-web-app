@@ -12,24 +12,25 @@ export const hasCompanyGuard: CanActivateFn = () => {
   const companyContext = inject(CompanyContextService);
   const authService = inject(AuthService);
 
-  // Si ya tiene una clínica activa en memoria o localStorage, permitir acceso
-  if (companyContext.activeCompany()) {
+  const currentUser = authService.currentUser();
+  if (!currentUser?.usr_uuid) {
+    return router.createUrlTree(['/auth/login']);
+  }
+
+  // Si ya tiene una clínica activa y roles válidos en memoria, permitir acceso
+  const activeCompany = companyContext.activeCompany();
+  const userRoles = companyContext.userRoles();
+  if (activeCompany && userRoles.length > 0) {
     return true;
   }
 
-  // Si no hay clínica activa pero hay usuario autenticado, verificar contra la API
-  const currentUser = authService.currentUser();
-  if (currentUser?.usr_uuid) {
-    return companyContext.loadUserCompanies(currentUser.usr_uuid).pipe(
-      map((companies) => {
-        if (companies && companies.length > 0) {
-          return true;
-        }
-        return router.createUrlTree(['/admin/user/company-onboarding']);
-      })
-    );
-  }
-
-  // Si ni siquiera hay clínicas, derivar a onboarding
-  return router.createUrlTree(['/admin/user/company-onboarding']);
+  // Si no hay clínicas o el contexto no está sincronizado, verificar contra la API
+  return companyContext.loadUserCompanies(currentUser.usr_uuid).pipe(
+    map((companies) => {
+      if (companies && companies.length > 0) {
+        return true;
+      }
+      return router.createUrlTree(['/admin/user/company-onboarding']);
+    })
+  );
 };
