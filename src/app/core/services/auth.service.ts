@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthData, AuthSingleResult, AuthUser, ConfirmAccountPayload, ForgotPasswordPayload, LoginCredentials, RegisterPayload, ResetPasswordPayload } from '@interfaces/auth';
+import { AuthData, AuthSingleResult, AuthUser, ConfirmAccountPayload, ForgotPasswordPayload, LoginCredentials, RegisterPayload, ResetPasswordPayload, SSOVerifyPayload } from '@interfaces/auth';
 import { SingleResult } from '@interfaces/common';
 import { CompanyContextService } from '@services/company-context.service';
 
@@ -161,6 +161,59 @@ export class AuthService {
       payload,
       { headers }
     );
+  }
+
+  /**
+   * @description Verifica el token emitido por el Kernel Central SSO y establece la sesión local.
+   *
+   * @param ssoToken Token JWT emitido por Central.
+   * @returns Observable con el resultado de la autenticación local.
+   */
+  verifySSO(ssoToken: string): Observable<AuthSingleResult> {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    const headers = new HttpHeaders().set('content-type', 'application/json');
+    return this.http
+      .post<AuthSingleResult>(
+        `${environment.apiUrl}auth/sso/verify`,
+        { sso_token: ssoToken },
+        { headers }
+      )
+      .pipe(
+        tap({
+          next: (res) => {
+            this.isLoading.set(false);
+            if (res && res.success && res.data) {
+              const data = res.data;
+              const extractedToken = typeof data === 'string' ? data : data.token;
+              if (extractedToken) {
+                this.setToken(extractedToken);
+                const userFromToken = this.decodeUserFromToken(extractedToken);
+                if (data.user) {
+                  this.setUser(data.user);
+                  this.companyContextService.loadUserCompanies(data.user.usr_uuid);
+                } else if (userFromToken) {
+                  this.setUser(userFromToken);
+                  this.companyContextService.loadUserCompanies(userFromToken.usr_uuid);
+                }
+              } else if (data.user) {
+                this.setUser(data.user);
+                this.companyContextService.loadUserCompanies(data.user.usr_uuid);
+              }
+            }
+          },
+          error: (err) => {
+            this.isLoading.set(false);
+            const msg =
+              err?.error?.message ||
+              err?.error?.error ||
+              err?.message ||
+              'No se pudo verificar la sesión con el Kernel Central SSO.';
+            this.errorMessage.set(msg);
+          },
+        })
+      );
   }
 
   /**
