@@ -26,7 +26,7 @@ export class AuthService {
     // Si ya hay usuario recuperado de sesión al iniciar la app, cargar sus empresas
     const user = this._currentUser();
     if (user?.usr_uuid) {
-      this.companyContextService.loadUserCompanies(user.usr_uuid);
+      this.companyContextService.loadUserCompanies(user.usr_uuid).subscribe();
     }
   }
 
@@ -54,22 +54,27 @@ export class AuthService {
           next: (res) => {
             this.isLoading.set(false);
             if (res && res.success && res.data) {
+              // Limpiar estado residual de empresas de sesiones anteriores
+              this.companyContextService.clear();
+
               const data = res.data;
               const extractedToken = typeof data === 'string' ? data : data.token;
 
               if (extractedToken) {
                 this.setToken(extractedToken);
                 const userFromToken = this.decodeUserFromToken(extractedToken);
-                if (data.user) {
-                  this.setUser(data.user);
-                  this.companyContextService.loadUserCompanies(data.user.usr_uuid);
-                } else if (userFromToken) {
-                  this.setUser(userFromToken);
-                  this.companyContextService.loadUserCompanies(userFromToken.usr_uuid);
+                const resolvedUser = data.user || userFromToken;
+                if (resolvedUser) {
+                  this.setUser(resolvedUser);
+                  if (resolvedUser.usr_uuid) {
+                    this.companyContextService.loadUserCompanies(resolvedUser.usr_uuid).subscribe();
+                  }
                 }
               } else if (data.user) {
                 this.setUser(data.user);
-                this.companyContextService.loadUserCompanies(data.user.usr_uuid);
+                if (data.user.usr_uuid) {
+                  this.companyContextService.loadUserCompanies(data.user.usr_uuid).subscribe();
+                }
               }
             }
           },
@@ -185,21 +190,25 @@ export class AuthService {
           next: (res) => {
             this.isLoading.set(false);
             if (res && res.success && res.data) {
+              this.companyContextService.clear();
+
               const data = res.data;
               const extractedToken = typeof data === 'string' ? data : data.token;
               if (extractedToken) {
                 this.setToken(extractedToken);
                 const userFromToken = this.decodeUserFromToken(extractedToken);
-                if (data.user) {
-                  this.setUser(data.user);
-                  this.companyContextService.loadUserCompanies(data.user.usr_uuid);
-                } else if (userFromToken) {
-                  this.setUser(userFromToken);
-                  this.companyContextService.loadUserCompanies(userFromToken.usr_uuid);
+                const resolvedUser = data.user || userFromToken;
+                if (resolvedUser) {
+                  this.setUser(resolvedUser);
+                  if (resolvedUser.usr_uuid) {
+                    this.companyContextService.loadUserCompanies(resolvedUser.usr_uuid).subscribe();
+                  }
                 }
               } else if (data.user) {
                 this.setUser(data.user);
-                this.companyContextService.loadUserCompanies(data.user.usr_uuid);
+                if (data.user.usr_uuid) {
+                  this.companyContextService.loadUserCompanies(data.user.usr_uuid).subscribe();
+                }
               }
             }
           },
