@@ -105,6 +105,13 @@ export interface ResetPasswordPayload {
 }
 
 /**
+ * @description Payload para verificar el token SSO emitido por el Kernel Central.
+ */
+export interface SSOVerifyPayload {
+  sso_token: string;
+}
+
+/**
  * @description Respuesta de datos tras iniciar sesión con éxito.
  */
 export interface AuthData {
