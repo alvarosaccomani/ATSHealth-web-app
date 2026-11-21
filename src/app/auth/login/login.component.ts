@@ -67,9 +67,9 @@ export class LoginComponent {
         gettoken: true,
       })
       .subscribe({
-        next: (loginRes) => {
+        next: () => {
           this.toast.success('¡Bienvenida/o a PelviCloud!');
-          const userUuid = loginRes?.data?.user?.usr_uuid;
+          const userUuid = this.authService.currentUser()?.usr_uuid;
 
           if (userUuid) {
             // Verificar si el usuario tiene empresas asociadas antes de redirigir
