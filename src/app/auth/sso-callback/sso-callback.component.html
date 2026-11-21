@@ -1,1 +1,101 @@
-<p>sso-callback works!</p>
+<div class="bg-white dark:bg-darkBg-800 rounded-3xl p-7 sm:p-9 border border-slate-200 dark:border-darkBg-700 shadow-xl shadow-slate-200/50 dark:shadow-none transition-colors text-center sm:text-left">
+
+  @if (isVerifying()) {
+    <!-- ESTADO 1: VERIFICANDO TOKEN SSO -->
+    <div class="py-6 text-center space-y-4 animate-fadeIn">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-teal-50 dark:bg-teal-950/70 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300">
+        <i class="fa-solid fa-arrows-split-up-and-left text-teal-600 dark:text-teal-400"></i> Autenticación Federada SSO
+      </div>
+
+      <div class="my-6 flex justify-center">
+        <div class="w-16 h-16 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-600 dark:text-teal-400 flex items-center justify-center text-2xl shadow-sm">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <h2 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          Sincronizando sesión central...
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+          Estamos verificando tu identidad con el Kernel Central y cargando los privilegios de tu clínica. Aguardá un instante.
+        </p>
+      </div>
+    </div>
+
+  } @else if (isSuccess()) {
+    <!-- ESTADO 2: ÉXITO Y REDIRECCIÓN -->
+    <div class="py-4 text-center space-y-4 animate-fadeIn">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">
+        <i class="fa-solid fa-circle-check text-emerald-600 dark:text-emerald-400"></i> Acceso Concedido
+      </div>
+
+      <div class="my-4 flex justify-center">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/25">
+          <i class="fa-solid fa-check"></i>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <h2 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          ¡Bienvenido, {{ userName() }}!
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+          Tu identidad fue verificada exitosamente. Te estamos redirigiendo automáticamente a tu panel de control...
+        </p>
+      </div>
+
+      <div class="pt-4">
+        <button
+          type="button"
+          (click)="goToAdmin()"
+          class="w-full py-3.5 px-4 rounded-xl font-bold text-white bg-gradient-to-r from-brand-600 via-teal-600 to-emerald-600 hover:from-brand-700 hover:to-teal-700 shadow-md shadow-brand-500/25 transition-all flex items-center justify-center gap-2 text-xs cursor-pointer">
+          <span>Ir al Panel de Control</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+  } @else {
+    <!-- ESTADO 3: ERROR DE SSO -->
+    <div class="py-4 text-center space-y-4 animate-fadeIn">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300">
+        <i class="fa-solid fa-triangle-exclamation text-rose-600 dark:text-rose-400"></i> Error de Autenticación SSO
+      </div>
+
+      <div class="my-4 flex justify-center">
+        <div class="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 flex items-center justify-center text-3xl shadow-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <h2 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          No se pudo iniciar sesión con SSO
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+          {{ errorMessage() || 'El token de acceso federado es inválido o ha caducado en el Kernel Central.' }}
+        </p>
+      </div>
+
+      <div class="pt-4 space-y-2.5">
+        <button
+          type="button"
+          (click)="processSSOCallback()"
+          class="w-full py-3.5 px-4 rounded-xl font-bold text-white bg-gradient-to-r from-brand-600 via-teal-600 to-emerald-600 hover:from-brand-700 hover:to-teal-700 shadow-md shadow-brand-500/25 transition-all flex items-center justify-center gap-2 text-xs cursor-pointer">
+          <i class="fa-solid fa-arrows-rotate text-xs"></i>
+          <span>Reintentar Conexión</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="goToLogin()"
+          class="w-full py-3 px-4 rounded-xl font-bold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-darkBg-750 hover:bg-slate-100 dark:hover:bg-darkBg-700 border border-slate-200 dark:border-darkBg-700 transition-all flex items-center justify-center gap-2 text-xs cursor-pointer shadow-2xs">
+          <span>Volver al Inicio de Sesión</span>
+          <i class="fa-solid fa-arrow-right-to-bracket text-slate-400"></i>
+        </button>
+      </div>
+    </div>
+  }
+
+</div>
