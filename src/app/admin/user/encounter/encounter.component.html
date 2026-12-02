@@ -59,7 +59,7 @@
         #stage4
         [isReadonly]="isLocked()"
         (prevStage)="activeStage.set($event)"
-        (completeConsultation)="saveConsultation(true)"
+        (completeConsultation)="signConsultation()"
       />
     </div>
   } @else {

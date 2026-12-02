@@ -17,8 +17,12 @@ import { DynamicFormService } from '@services/dynamic-form.service';
 import { ToastService } from '@services/toast.service';
 import {
   CreateEncounterPayload,
+  EncounterCalculatedScores,
+  EncounterFormData,
   EncounterInterface,
+  EncounterStageContract,
   EncounterTemplateMeta,
+  EncounterTreatmentPayloadItem,
   UpdateEncounterPayload,
 } from '@interfaces/encounter';
 import { DynamicStageSchema, DynamicTemplateSchema } from '@interfaces/dynamic-form';
@@ -29,6 +33,14 @@ import { SessionComparisonModalComponent } from '@components/session-comparison-
 import { SessionComparisonService } from '@services/session-comparison.service';
 import { PreSignModalComponent } from '@components/pre-sign-modal';
 import { PreSignAuditService } from '@services/pre-sign-audit.service';
+
+interface StaticStagesSnapshot {
+  anamnesis?: Record<string, any>;
+  physical_exam?: Record<string, any>;
+  treatment_plan?: Record<string, any>;
+  evolution?: Record<string, any>;
+  treatments?: EncounterTreatmentPayloadItem[];
+}
 
 @Component({
   selector: 'app-encounter',
@@ -65,6 +77,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
   private readonly autosaveTrigger$ = new Subject<void>();
   private autosaveSub: Subscription | null = null;
   private preSignSub: Subscription | null = null;
+  private loadedPatientUuid: string | null = null;
+  private cachedStaticStages: StaticStagesSnapshot | null = null;
+  private staticRemountTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly stickyBar = viewChild<PatientStickyBarComponent>('stickyBar');
   readonly stage1 = viewChild<Stage1AnamnesisComponent>('stage1');
@@ -76,6 +91,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
   readonly activeSex = signal<BiologicalSex>('femenino');
   readonly isLoading = signal<boolean>(false);
   readonly isSaving = this.encountersService.isSaving;
+  readonly pendingTemplateUuid = signal<string | null>(null);
 
   // Estado del Motor Dinámico & Selector de Modo Conmutable
   readonly dynamicData = signal<Record<string, any>>({});
@@ -151,7 +167,25 @@ export class EncounterComponent implements OnInit, OnDestroy {
   });
 
   toggleEngineMode(): void {
-    const nextMode = this.renderEngineMode() === 'legacy_static' ? 'dynamic' : 'legacy_static';
+    const currentMode = this.renderEngineMode();
+    const nextMode = currentMode === 'legacy_static' ? 'dynamic' : 'legacy_static';
+
+    if (currentMode === 'legacy_static') {
+      const snapshot: StaticStagesSnapshot = {};
+      const s1 = this.stage1()?.getData();
+      const s2 = this.stage2()?.getData();
+      const s3 = this.stage3()?.getData();
+      const s4 = this.stage4()?.getData();
+      if (s1 !== undefined) snapshot.anamnesis = s1;
+      if (s2 !== undefined) snapshot.physical_exam = s2;
+      if (s3 !== undefined) snapshot.treatment_plan = s3;
+      if (s4 !== undefined) snapshot.evolution = s4;
+      if (this.stage3()) {
+        snapshot.treatments = this.stage3()!.getTreatmentsPayload();
+      }
+      this.cachedStaticStages = snapshot;
+    }
+
     this.renderEngineMode.set(nextMode);
 
     // Si pasamos a dinámico y no hay datos cargados, poblamos con los valores por defecto del esquema
@@ -164,6 +198,23 @@ export class EncounterComponent implements OnInit, OnDestroy {
           this.dynamicData.set(defaults);
         }
       }
+    } else {
+      if (this.staticRemountTimer) {
+        clearTimeout(this.staticRemountTimer);
+      }
+      this.staticRemountTimer = setTimeout(() => {
+        this.staticRemountTimer = null;
+        const sourceFormData =
+          this.cachedStaticStages ||
+          this.encountersService.activeEncounter()?.encounter_data?.encd_formdata ||
+          null;
+        const sourceTreatments =
+          this.cachedStaticStages?.treatments ??
+          this.encountersService.activeEncounter()?.treatments;
+        if (sourceFormData) {
+          this.hydrateStaticStages(sourceFormData, sourceTreatments);
+        }
+      }, 0);
     }
 
     this.toast.info(
@@ -202,6 +253,19 @@ export class EncounterComponent implements OnInit, OnDestroy {
         });
       }
     });
+
+    // Resuelve la plantilla de una consulta cargada si llegó antes de que se poblaran las plantillas
+    effect(() => {
+      const pendingUuid = this.pendingTemplateUuid();
+      const templates = this.templatesService.templates();
+      if (!pendingUuid || templates.length === 0) return;
+
+      const match = templates.find((t) => t.tpl_uuid === pendingUuid);
+      if (match) {
+        this.templatesService.selectTemplate(match);
+        this.pendingTemplateUuid.set(null);
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -223,10 +287,12 @@ export class EncounterComponent implements OnInit, OnDestroy {
     this.route.paramMap.subscribe((params) => {
       const pat_uuid = params.get('pat_uuid');
       if (pat_uuid) {
+        this.preparePatientContext(pat_uuid);
         this.loadPatient(pat_uuid);
       } else {
         const current = this.patientsService.activePatient();
         if (current) {
+          this.preparePatientContext(current.pat_uuid);
           const bioSex = (current.pat_biologicalsex?.toLowerCase() as BiologicalSex) || 'femenino';
           this.activeSex.set(bioSex);
           this.loadPatientHistory(current.pat_uuid);
@@ -239,12 +305,23 @@ export class EncounterComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.staticRemountTimer) {
+      clearTimeout(this.staticRemountTimer);
+      this.staticRemountTimer = null;
+    }
     this.autosaveSub?.unsubscribe();
     this.preSignSub?.unsubscribe();
   }
 
   @HostListener('input')
   onUserTyping(): void {
+    if (this.isLocked()) return;
+    this.triggerAutosave();
+  }
+
+  @HostListener('change')
+  onUserChange(): void {
+    if (this.isLocked()) return;
     this.triggerAutosave();
   }
 
@@ -292,6 +369,94 @@ export class EncounterComponent implements OnInit, OnDestroy {
     }
   }
 
+  private preparePatientContext(pat_uuid: string): void {
+    const activeEnc = this.encountersService.activeEncounter();
+    const patientChanged =
+      (this.loadedPatientUuid !== null && this.loadedPatientUuid !== pat_uuid) ||
+      (!!activeEnc && activeEnc.pat_uuid !== pat_uuid);
+
+    if (patientChanged) {
+      if (this.staticRemountTimer) {
+        clearTimeout(this.staticRemountTimer);
+        this.staticRemountTimer = null;
+      }
+      this.dynamicData.set({});
+      this.cachedStaticStages = null;
+      this.pendingTemplateUuid.set(null);
+      if (activeEnc && activeEnc.pat_uuid !== pat_uuid) {
+        this.encountersService.clearActiveEncounter();
+      }
+    }
+
+    this.loadedPatientUuid = pat_uuid;
+  }
+
+  private resetStaticStages(): void {
+    if (this.staticRemountTimer) {
+      clearTimeout(this.staticRemountTimer);
+      this.staticRemountTimer = null;
+    }
+    (this.stage1() as Partial<EncounterStageContract> | undefined)?.reset?.();
+    (this.stage2() as Partial<EncounterStageContract> | undefined)?.reset?.();
+    (this.stage3() as Partial<EncounterStageContract> | undefined)?.reset?.();
+    (this.stage4() as Partial<EncounterStageContract> | undefined)?.reset?.();
+    this.dynamicData.set({});
+    this.cachedStaticStages = null;
+  }
+
+  private hydrateStaticStages(formData: Record<string, any>, treatments?: any[]): void {
+    if (formData['anamnesis']) {
+      this.stage1()?.hydrateData(formData['anamnesis']);
+    }
+    if (formData['physical_exam']) {
+      this.stage2()?.hydrateData(formData['physical_exam']);
+    }
+    if (formData['treatment_plan']) {
+      this.stage3()?.hydrateData(formData['treatment_plan'], treatments);
+    } else if (treatments) {
+      this.stage3()?.hydrateData({}, treatments);
+    }
+    if (formData['evolution']) {
+      this.stage4()?.hydrateData(formData['evolution']);
+    }
+  }
+
+  private buildCalculatedScores(
+    s1: Record<string, any> | undefined,
+    s2: Record<string, any> | undefined,
+    s4: Record<string, any> | undefined,
+    existingScores?: EncounterCalculatedScores
+  ): EncounterCalculatedScores {
+    const scores: EncounterCalculatedScores = existingScores ? { ...existingScores } : {};
+
+    if (s1 !== undefined) {
+      scores.iciq_score = s1['iciq']?.score ?? null;
+      scores.iciq_severity = s1['iciq']?.severity ?? null;
+      scores.bristol_type = s1['bristol']?.selectedType ?? null;
+      scores.avg_void_24h =
+        s1['diary']?.globalSummary?.avgMicturitionsPerDay ??
+        s1['diary']?.totals?.avgVoidsDay ??
+        null;
+      scores.total_leaks_3days =
+        s1['diary']?.globalSummary?.totalLeaks3Days ??
+        s1['diary']?.totals?.totalLeaks ??
+        null;
+    }
+
+    if (s2 !== undefined) {
+      scores.oxford_grade = s2['oxfordGrade'] ?? null;
+      scores.perfect_power = s2['perfect']?.power ?? null;
+      scores.popq_stage = s2['prolapse']?.globalStage ?? null;
+      scores.caufriez_test = s2['posture']?.caufriez ?? null;
+    }
+
+    if (s4 !== undefined) {
+      scores.pgi_improvement = s4['soap']?.pgiImprovement ?? null;
+    }
+
+    return scores;
+  }
+
   private loadPatient(pat_uuid: string): void {
     const current = this.patientsService.activePatient();
     if (current && current.pat_uuid === pat_uuid) {
@@ -327,19 +492,45 @@ export class EncounterComponent implements OnInit, OnDestroy {
     });
   }
 
-  loadPatientHistory(pat_uuid: string): void {
+  refreshPatientHistorySilently(pat_uuid: string): void {
+    this.loadPatientHistory(pat_uuid, { hydrate: false });
+  }
+
+  loadPatientHistory(pat_uuid: string, options: { hydrate?: boolean } = { hydrate: true }): void {
     const activeCmp = this.companyContext.activeCompany();
     if (!activeCmp?.cmp_uuid || !pat_uuid) return;
+
+    const shouldHydrate = options.hydrate !== false;
 
     this.encountersService.getEncountersByPatient(pat_uuid, activeCmp.cmp_uuid).subscribe({
       next: (res) => {
         const history = res?.data || [];
-        const active = this.encountersService.activeEncounter();
-        if (active) {
-          this.loadEncounter(active);
+        let active = this.encountersService.activeEncounter();
+
+        if (active && active.pat_uuid !== pat_uuid) {
+          this.encountersService.clearActiveEncounter();
+          active = null;
+        }
+
+        if (!shouldHydrate) {
+          if (active && active.pat_uuid === pat_uuid) {
+            const refreshedActive = history.find((enc) => enc.enc_uuid === active!.enc_uuid);
+            if (refreshedActive) {
+              this.encountersService.selectEncounter(refreshedActive);
+            }
+          }
+          return;
+        }
+
+        if (active && active.pat_uuid === pat_uuid) {
+          const refreshedActive =
+            history.find((enc) => enc.enc_uuid === active!.enc_uuid) || active;
+          this.loadEncounter(refreshedActive);
         } else if (history.length > 0) {
           // Hidratar con la última consulta registrada
           this.loadEncounter(history[0]);
+        } else {
+          this.loadEncounter(null);
         }
       },
       error: () => {
@@ -350,7 +541,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
 
   loadEncounter(encounter: EncounterInterface | null): void {
     if (!encounter) {
+      this.pendingTemplateUuid.set(null);
       this.encountersService.clearActiveEncounter();
+      this.resetStaticStages();
       this.stickyBar()?.hydrateEncounter(null);
 
       const activePat = this.patientsService.activePatient();
@@ -358,16 +551,28 @@ export class EncounterComponent implements OnInit, OnDestroy {
         const localDraft = this.getDraftFromLocalStorage(activePat.pat_uuid);
         if (localDraft?.formData) {
           const fd = localDraft.formData;
-          if (fd['anamnesis']) this.stage1()?.hydrateData(fd['anamnesis']);
-          if (fd['physical_exam']) this.stage2()?.hydrateData(fd['physical_exam']);
-          if (fd['treatment_plan']) this.stage3()?.hydrateData(fd['treatment_plan'], localDraft.treatments);
-          if (fd['evolution']) this.stage4()?.hydrateData(fd['evolution']);
-          if (fd['dynamic_fields']) this.dynamicData.set(fd['dynamic_fields']);
-          if (fd['consultReason'] || fd['consultJob'] || fd['consultGoal']) {
+          this.hydrateStaticStages(fd, localDraft.treatments);
+          if (!this.shouldUseStaticPelviStages()) {
+            this.cachedStaticStages = {
+              anamnesis: fd['anamnesis'],
+              physical_exam: fd['physical_exam'],
+              treatment_plan: fd['treatment_plan'],
+              evolution: fd['evolution'],
+              treatments: localDraft.treatments,
+            };
+          }
+          if (fd['dynamic_fields']) {
+            this.dynamicData.set(fd['dynamic_fields']);
+          }
+          if (fd['consultDate'] || fd['consultReason'] || fd['consultJob'] || fd['consultGoal']) {
             this.stickyBar()?.hydrateEncounter({
+              enc_date: fd['consultDate'],
               enc_reason: fd['consultReason'],
               encounter_data: { encd_formdata: fd },
             } as any);
+          }
+          if (fd['biologicalSex'] === 'femenino' || fd['biologicalSex'] === 'masculino') {
+            this.activeSex.set(fd['biologicalSex']);
           }
           this.stickyBar()?.setSavedStatus('Borrador local recuperado', 'saved');
           this.toast.info('Se recuperó el borrador local no guardado de este paciente.');
@@ -379,25 +584,19 @@ export class EncounterComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.resetStaticStages();
     this.encountersService.selectEncounter(encounter);
+    this.stickyBar()?.hydrateEncounter(null);
     this.stickyBar()?.hydrateEncounter(encounter);
 
     const formData = encounter.encounter_data?.encd_formdata;
     if (formData) {
-      if (formData['anamnesis']) {
-        this.stage1()?.hydrateData(formData['anamnesis']);
-      }
-      if (formData['physical_exam']) {
-        this.stage2()?.hydrateData(formData['physical_exam']);
-      }
-      if (formData['treatment_plan']) {
-        this.stage3()?.hydrateData(formData['treatment_plan'], encounter.treatments);
-      }
-      if (formData['evolution']) {
-        this.stage4()?.hydrateData(formData['evolution']);
-      }
+      this.hydrateStaticStages(formData, encounter.treatments);
       if (formData['dynamic_fields']) {
         this.dynamicData.set(formData['dynamic_fields']);
+      }
+      if (formData['biologicalSex'] === 'femenino' || formData['biologicalSex'] === 'masculino') {
+        this.activeSex.set(formData['biologicalSex']);
       }
     } else if (encounter.treatments) {
       this.stage3()?.hydrateData({}, encounter.treatments);
@@ -408,7 +607,12 @@ export class EncounterComponent implements OnInit, OnDestroy {
       const match = this.templatesService.templates().find((t) => t.tpl_uuid === tplUuid);
       if (match) {
         this.templatesService.selectTemplate(match);
+        this.pendingTemplateUuid.set(null);
+      } else {
+        this.pendingTemplateUuid.set(tplUuid);
       }
+    } else {
+      this.pendingTemplateUuid.set(null);
     }
 
     this.toast.info(`Cargada Sesión #${encounter.enc_number || 1}`);
@@ -418,38 +622,38 @@ export class EncounterComponent implements OnInit, OnDestroy {
    * @description Abre el informe clínico médico incorporando en caliente los datos activos de los 4 stages.
    */
   openLiveClinicalReport(): void {
+    const activeEnc = this.encountersService.activeEncounter();
+    const existingFormData = activeEnc?.encounter_data?.encd_formdata || {};
     const sticky = this.stickyBar()?.getData();
     const s1 = this.stage1()?.getData();
     const s2 = this.stage2()?.getData();
     const s3 = this.stage3()?.getData();
     const s4 = this.stage4()?.getData();
-    const treatments = this.stage3()?.getTreatmentsPayload() || [];
+    const mountedTreatments = this.stage3()?.getTreatmentsPayload();
 
-    const rawFormData = {
-      anamnesis: s1,
-      physical_exam: s2,
-      treatment_plan: s3,
-      evolution: s4,
+    const rawFormData: EncounterFormData = {
+      ...existingFormData,
       dynamic_fields: this.dynamicData(),
-      consultReason: sticky?.['consultReason'],
-      consultJob: sticky?.['consultJob'],
-      consultGoal: sticky?.['consultGoal'],
     };
+    if (s1 !== undefined) rawFormData.anamnesis = s1;
+    if (s2 !== undefined) rawFormData.physical_exam = s2;
+    if (s3 !== undefined) rawFormData.treatment_plan = s3;
+    if (s4 !== undefined) rawFormData.evolution = s4;
+    if (sticky?.['consultDate'] !== undefined) rawFormData.consultDate = sticky['consultDate'];
+    if (sticky?.['consultReason'] !== undefined) rawFormData.consultReason = sticky['consultReason'];
+    if (sticky?.['consultJob'] !== undefined) rawFormData.consultJob = sticky['consultJob'];
+    if (sticky?.['consultGoal'] !== undefined) rawFormData.consultGoal = sticky['consultGoal'];
+    if (sticky?.['sex'] !== undefined) rawFormData.biologicalSex = sticky['sex'];
 
-    const calculatedScores = {
-      iciq_score: s1?.['iciq']?.score ?? null,
-      iciq_severity: s1?.['iciq']?.severity ?? null,
-      oxford_grade: s2?.['oxfordGrade'] ?? null,
-      perfect_power: s2?.['perfect']?.power ?? null,
-      bristol_type: s1?.['bristol']?.selectedType ?? null,
-      popq_stage: s2?.['prolapse']?.globalStage ?? null,
-      caufriez_test: s2?.['posture']?.caufriez ?? null,
-      avg_void_24h: s1?.['diary']?.totals?.avgVoidsDay ?? null,
-      total_leaks_3days: s1?.['diary']?.totals?.totalLeaks ?? null,
-      pgi_improvement: s4?.['soap']?.pgiImprovement ?? null,
-    };
+    const calculatedScores = this.buildCalculatedScores(
+      s1,
+      s2,
+      s4,
+      activeEnc?.encounter_data?.encd_calculatedscores
+    );
 
-    const treatmentItems = treatments.map((t) => ({
+    const treatmentsSource = mountedTreatments ?? activeEnc?.treatments ?? [];
+    const treatmentItems = treatmentsSource.map((t) => ({
       name: t.enctr_name,
       dosageParameters: t.enctr_dosageparameters,
       homePrescription: t.enctr_homeprescription || null,
@@ -496,37 +700,40 @@ export class EncounterComponent implements OnInit, OnDestroy {
     const s2 = this.stage2()?.getData();
     const s3 = this.stage3()?.getData();
     const s4 = this.stage4()?.getData();
-    const treatments = this.stage3()?.getTreatmentsPayload() || [];
+    const mountedTreatments = this.stage3() ? this.stage3()!.getTreatmentsPayload() : undefined;
 
-    const formData = {
-      anamnesis: s1,
-      physical_exam: s2,
-      treatment_plan: s3,
-      evolution: s4,
+    const formData: EncounterFormData = {
       dynamic_fields: this.dynamicData(),
-      consultReason: sticky?.['consultReason'],
-      consultJob: sticky?.['consultJob'],
-      consultGoal: sticky?.['consultGoal'],
     };
+    if (s1 !== undefined) formData.anamnesis = s1;
+    if (s2 !== undefined) formData.physical_exam = s2;
+    if (s3 !== undefined) formData.treatment_plan = s3;
+    if (s4 !== undefined) formData.evolution = s4;
+    if (sticky?.['consultDate'] !== undefined) formData.consultDate = sticky['consultDate'];
+    if (sticky?.['consultReason'] !== undefined) formData.consultReason = sticky['consultReason'];
+    if (sticky?.['consultJob'] !== undefined) formData.consultJob = sticky['consultJob'];
+    if (sticky?.['consultGoal'] !== undefined) formData.consultGoal = sticky['consultGoal'];
+    if (sticky?.['sex'] !== undefined) formData.biologicalSex = sticky['sex'];
 
-    const calculatedScores = {
-      iciq_score: s1?.['iciq']?.score ?? null,
-      iciq_severity: s1?.['iciq']?.severity ?? null,
-      oxford_grade: s2?.['oxfordGrade'] ?? null,
-      perfect_power: s2?.['perfect']?.power ?? null,
-      bristol_type: s1?.['bristol']?.selectedType ?? null,
-      popq_stage: s2?.['prolapse']?.globalStage ?? null,
-      caufriez_test: s2?.['posture']?.caufriez ?? null,
-      avg_void_24h: s1?.['diary']?.totals?.avgVoidsDay ?? null,
-      total_leaks_3days: s1?.['diary']?.totals?.totalLeaks ?? null,
-      pgi_improvement: s4?.['soap']?.pgiImprovement ?? null,
+    const calculatedScores = this.buildCalculatedScores(
+      s1,
+      s2,
+      s4,
+      activeEnc?.encounter_data?.encd_calculatedscores
+    );
+
+    const draftFormData: EncounterFormData = {
+      ...(activeEnc?.encounter_data?.encd_formdata || {}),
+      ...formData,
     };
+    const draftTreatments =
+      mountedTreatments ?? this.cachedStaticStages?.treatments ?? activeEnc?.treatments ?? [];
 
     // Cachear en localStorage como red de seguridad
     if (isCompleted) {
       this.clearDraftFromLocalStorage(activePat.pat_uuid);
     } else {
-      this.saveDraftToLocalStorage(activePat.pat_uuid, formData, calculatedScores, treatments);
+      this.saveDraftToLocalStorage(activePat.pat_uuid, draftFormData, calculatedScores, draftTreatments);
     }
 
     const activeTpl = this.templatesService.activeTemplate();
@@ -541,7 +748,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
     // BIFURCACIÓN: Actualización si ya existe la sesión y está IN_PROGRESS
     if (activeEnc?.enc_uuid && activeEnc.enc_status === 'IN_PROGRESS') {
       const existingFormData = activeEnc.encounter_data?.encd_formdata || {};
-      const mergedFormData = {
+      const mergedFormData: EncounterFormData = {
         ...existingFormData,
         ...formData,
         _meta: existingFormData['_meta'] || templateMeta,
@@ -554,11 +761,27 @@ export class EncounterComponent implements OnInit, OnDestroy {
         enc_signedby: isCompleted ? currentUser?.usr_uuid : undefined,
         form_data: mergedFormData,
         calculated_scores: calculatedScores,
-        treatments,
       };
+      if (sticky?.['consultDate']) {
+        updatePayload.enc_date = sticky['consultDate'];
+      }
+      if (mountedTreatments !== undefined) {
+        updatePayload.treatments = mountedTreatments;
+      }
 
       this.encountersService.updateEncounter(activeEnc.enc_uuid, activeCmp.cmp_uuid, updatePayload).subscribe({
         next: (res) => {
+          if (res?.data) {
+            this.encountersService.selectEncounter(res.data);
+          } else if (isCompleted) {
+            this.encountersService.selectEncounter({
+              ...activeEnc,
+              enc_status: 'SIGNED_LOCKED',
+              enc_signedat: updatePayload.enc_signedat ?? new Date().toISOString(),
+              enc_signedby: updatePayload.enc_signedby ?? currentUser?.usr_uuid ?? null,
+            });
+          }
+
           const enc = res?.data || this.encountersService.activeEncounter();
           const sessionLabel = enc?.enc_number ? `Sesión #${enc.enc_number}` : 'Consulta';
           const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -574,7 +797,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
           }
 
           if (activePat.pat_uuid) {
-            this.loadPatientHistory(activePat.pat_uuid);
+            this.refreshPatientHistorySilently(activePat.pat_uuid);
           }
         },
         error: (err) => {
@@ -602,7 +825,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const initialFormData = {
+    const initialFormData: EncounterFormData = {
       ...formData,
       _meta: templateMeta,
     };
@@ -618,12 +841,15 @@ export class EncounterComponent implements OnInit, OnDestroy {
       enc_reason: sticky?.['consultReason'] || null,
       form_data: initialFormData,
       calculated_scores: calculatedScores,
-      treatments,
+      treatments: mountedTreatments ?? [],
     };
 
     this.encountersService.saveEncounter(payload).subscribe({
-      next: () => {
-        const enc = this.encountersService.activeEncounter();
+      next: (res) => {
+        if (res?.data) {
+          this.encountersService.selectEncounter(res.data);
+        }
+        const enc = res?.data || this.encountersService.activeEncounter();
         const sessionLabel = enc?.enc_number ? `Sesión #${enc.enc_number}` : 'Consulta';
         const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -638,7 +864,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
         }
 
         if (activePat.pat_uuid) {
-          this.loadPatientHistory(activePat.pat_uuid);
+          this.refreshPatientHistorySilently(activePat.pat_uuid);
         }
       },
       error: (err) => {
