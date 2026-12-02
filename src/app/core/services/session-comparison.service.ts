@@ -177,8 +177,16 @@ export class SessionComparisonService {
     }
 
     // 4. Diario Miccional (Escapes registrados)
-    const prevLeaks = prevScores['total_leaks_3days'] ?? prevForm['anamnesis']?.diary?.totals?.totalLeaks ?? null;
-    const currLeaks = currScores['total_leaks_3days'] ?? currForm['anamnesis']?.diary?.totals?.totalLeaks ?? null;
+    const prevLeaks =
+      prevScores['total_leaks_3days'] ??
+      prevForm['anamnesis']?.diary?.globalSummary?.totalLeaks3Days ??
+      prevForm['anamnesis']?.diary?.totals?.totalLeaks ??
+      null;
+    const currLeaks =
+      currScores['total_leaks_3days'] ??
+      currForm['anamnesis']?.diary?.globalSummary?.totalLeaks3Days ??
+      currForm['anamnesis']?.diary?.totals?.totalLeaks ??
+      null;
     if (prevLeaks !== null || currLeaks !== null) {
       const p = prevLeaks !== null ? Number(prevLeaks) : null;
       const c = currLeaks !== null ? Number(currLeaks) : null;
