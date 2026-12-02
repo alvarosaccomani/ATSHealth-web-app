@@ -84,6 +84,15 @@ export class EncountersService {
     pat_uuid: string,
     cmp_uuid: string
   ): Observable<SingleResult<EncounterInterface[]>> {
+    const currentActive = this.activeEncounter();
+    if (currentActive && currentActive.pat_uuid !== pat_uuid) {
+      this.clearActiveEncounter();
+    }
+    const currentList = this.encounters();
+    if (currentList.length > 0 && currentList[0]?.pat_uuid && currentList[0].pat_uuid !== pat_uuid) {
+      this.encounters.set([]);
+    }
+
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
@@ -100,6 +109,10 @@ export class EncountersService {
         tap({
           next: (res) => {
             this.isLoading.set(false);
+            const active = this.activeEncounter();
+            if (active && active.pat_uuid !== pat_uuid) {
+              this.clearActiveEncounter();
+            }
             const list = res?.data && Array.isArray(res.data) ? res.data : [];
             this.encounters.set(list);
           },
