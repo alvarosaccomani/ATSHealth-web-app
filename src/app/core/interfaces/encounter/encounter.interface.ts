@@ -6,11 +6,266 @@ export interface EncounterTemplateMeta {
   captured_at: string;
 }
 
+export interface EncounterStageContract<TData = Record<string, any>> {
+  getData(): TData;
+  hydrateData(data: Partial<TData> | Record<string, any> | null | undefined, ...extra: any[]): void;
+  reset(): void;
+}
+
+export interface AnamnesisComorbidities {
+  diabetes: boolean;
+  hypothyroidism: boolean;
+  overweight: boolean;
+  jointHypermobility: boolean;
+  fibromyalgia: boolean;
+  collagenopathy: boolean;
+  respiratoryChronicCough: boolean;
+  neurologicalDisease: boolean;
+  lumbarPelvicPain: boolean;
+}
+
+export interface AnamnesisConsentDetails {
+  signedDate: string;
+  modelVersion: string;
+  authorizesIntracavitaryPalpation: boolean;
+  authorizesElectrotherapyBiofeedback: boolean;
+  authorizesMedicalPhotography: boolean;
+}
+
+export interface AnamnesisPrepartumDetails {
+  gestationalAge: string;
+  epiNoTraining: string;
+  perinealMassage: string;
+}
+
+export interface AnamnesisPostpartumDetails {
+  postpartumTime: string;
+  perinealOrCesareanScar: string;
+  lactationHypoestrogenism: string;
+}
+
+export interface AnamnesisMaleUrologyDetails {
+  surgicalIntervention: string;
+  foleyRemoval: string;
+  padTest24h: string;
+  nihCpsiScore: string;
+}
+
+export interface AnamnesisBowelFunction {
+  frequency: string;
+  straining: string;
+  analIncontinence: string;
+}
+
+export interface AnamnesisFormData {
+  comorbidities?: AnamnesisComorbidities;
+  medication?: string;
+  allergies?: string;
+  otherComorbidities?: string;
+  surgeries?: {
+    hasSurgeries: boolean;
+    detail: string;
+  };
+  consentStatus?: 'signed' | 'digital' | 'pending' | 'revoked';
+  consentFileUploaded?: boolean;
+  consent?: AnamnesisConsentDetails;
+  obstetricPhase?: 'postparto' | 'preparto' | 'no_aplica';
+  obstetricHistory?: {
+    gestas: number;
+    partos: number;
+    cesareas: number;
+    abortos: number;
+    pesoFetalMax: number | null;
+    traumaPerineal: string;
+  } | null;
+  prepartumDetails?: AnamnesisPrepartumDetails | null;
+  postpartumDetails?: AnamnesisPostpartumDetails | null;
+  urologyMale?: AnamnesisMaleUrologyDetails | null;
+  iciq?: {
+    freq: number;
+    vol: number;
+    impact: number;
+    score: number;
+    severity: string;
+  };
+  bristol?: {
+    selectedType: number | null;
+  };
+  bowelFunction?: AnamnesisBowelFunction;
+  sexualHistory?: {
+    activity: string;
+    isActive: boolean;
+    painEva: number | null;
+    dyspareuniaLocation: string;
+    swabTest: string;
+  };
+  diary?: {
+    days: Record<number, any[]>;
+    activeDay: number;
+    entries: any[];
+    totals: {
+      totalIntake?: number;
+      totalVoid?: number;
+      totalLeaks?: number;
+      [key: string]: any;
+    };
+    globalSummary: {
+      avgIntake24h?: number;
+      avgVoid24h?: number;
+      totalLeaks3Days?: number;
+      avgMicturitionsPerDay?: number;
+      [key: string]: any;
+    };
+  };
+  complementaryStudies?: {
+    conclusions: string;
+  };
+  [key: string]: any;
+}
+
+export interface PhysicalExamFormData {
+  posture?: {
+    evaluation: string;
+    breathing: string;
+    diastasis: string;
+    valsalva: string;
+    caufriez: string;
+    caufriezNotes: string;
+  };
+  palpation?: {
+    restingTone: string;
+    triggerPoints: string;
+  };
+  oxfordGrade?: number | null;
+  perfect?: {
+    power: number | null;
+    endurance: number | null;
+    repetitions: number | null;
+    fast: number | null;
+    summary: string;
+  };
+  prolapse?: {
+    present: boolean;
+    anterior: string;
+    apical: string;
+    posterior: string;
+    globalStage: string;
+  };
+  anatomical3d?: {
+    highlights: Record<string, any>;
+    selectedStructure: string | null;
+  };
+  [key: string]: any;
+}
+
+export interface TreatmentPlanFormData {
+  currentSession?: {
+    number: number;
+    date: string;
+    workedInSession: string;
+    nextSessionPlan: string;
+    patientTolerance: string;
+  };
+  workedInSession?: string;
+  nextSessionPlan?: string;
+  sessionLogs?: Array<Record<string, any>>;
+  modalities?: {
+    kinesiotherapy?: {
+      active: boolean;
+      prescription: string;
+      gahProtocol: string;
+    };
+    electrotherapy?: {
+      active: boolean;
+      channelType: string;
+      objective: string;
+      frequencyHz: number | null;
+      pulseWidthUs: number | null;
+      durationMin: number | null;
+    };
+    biofeedback?: {
+      active: boolean;
+      baselineGoal: string;
+      maxPeakRecruited: string;
+      motorGoal: string;
+    };
+    homeCare?: {
+      active: boolean;
+      devicePrescription: string;
+      voidingHygiene: string;
+    };
+  };
+  customTreatments?: Array<Record<string, any>>;
+  [key: string]: any;
+}
+
+export interface EvolutionFormData {
+  soap?: {
+    subjective: string;
+    objective: string;
+    analysis: string;
+    plan: string;
+    pgiImprovement: string;
+  };
+  isCompleted?: boolean;
+  evolutionDate?: string;
+  [key: string]: any;
+}
+
+export interface StickyBarEncounterData {
+  consultDate: string;
+  consultReason: string;
+  consultJob: string;
+  consultGoal: string;
+  sex: 'femenino' | 'masculino';
+}
+
+export interface EncounterFormData {
+  anamnesis?: AnamnesisFormData;
+  physical_exam?: PhysicalExamFormData;
+  treatment_plan?: TreatmentPlanFormData;
+  evolution?: EvolutionFormData;
+  dynamic_fields?: Record<string, any>;
+  consultDate?: string;
+  consultReason?: string;
+  consultJob?: string;
+  consultGoal?: string;
+  biologicalSex?: 'femenino' | 'masculino';
+  _meta?: EncounterTemplateMeta;
+  [key: string]: any;
+}
+
+export interface EncounterCalculatedScores {
+  iciq_score?: number | null;
+  iciq_severity?: string | null;
+  oxford_grade?: number | null;
+  perfect_power?: number | null;
+  bristol_type?: number | null;
+  popq_stage?: string | null;
+  caufriez_test?: string | null;
+  avg_void_24h?: number | null;
+  total_leaks_3days?: number | null;
+  pgi_improvement?: string | null;
+  [key: string]: any;
+}
+
+export interface EncounterTreatmentPayloadItem {
+  enctr_kind?: string;
+  enctr_code?: string | null;
+  enctr_name: string;
+  enctr_category?: string | null;
+  enctr_targetzone?: string | null;
+  enctr_dosageparameters: string;
+  enctr_frequency?: string | null;
+  enctr_homeprescription?: string | null;
+  enctr_isactive?: boolean;
+}
+
 export interface EncounterDataInterface {
   cmp_uuid: string;
   enc_uuid: string;
-  encd_formdata: Record<string, any>;
-  encd_calculatedscores: Record<string, any>;
+  encd_formdata: EncounterFormData;
+  encd_calculatedscores: EncounterCalculatedScores;
   encd_version?: number;
   encd_createdat?: Date | string;
   encd_updatedat?: Date | string;
@@ -77,41 +332,22 @@ export interface CreateEncounterPayload {
   enc_reason?: string | null;
   enc_maindiagnosiscode?: string | null;
 
-  form_data?: Record<string, any>;
-  calculated_scores?: Record<string, any>;
-  treatments?: Array<{
-    enctr_kind?: string;
-    enctr_code?: string | null;
-    enctr_name: string;
-    enctr_category?: string | null;
-    enctr_targetzone?: string | null;
-    enctr_dosageparameters: string;
-    enctr_frequency?: string | null;
-    enctr_homeprescription?: string | null;
-    enctr_isactive?: boolean;
-  }>;
+  form_data?: EncounterFormData;
+  calculated_scores?: EncounterCalculatedScores;
+  treatments?: EncounterTreatmentPayloadItem[];
 }
 
 export interface UpdateEncounterPayload {
   enc_type?: 'FIRST_TIME' | 'FOLLOW_UP' | 'DISCHARGE' | string;
+  enc_date?: string;
   enc_status?: EncounterStatus | string;
   enc_reason?: string | null;
   enc_maindiagnosiscode?: string | null;
   enc_signedat?: Date | string | null;
   enc_signedby?: string | null;
-  form_data?: Record<string, any>;
-  calculated_scores?: Record<string, any>;
-  treatments?: Array<{
-    enctr_kind?: string;
-    enctr_code?: string | null;
-    enctr_name: string;
-    enctr_category?: string | null;
-    enctr_targetzone?: string | null;
-    enctr_dosageparameters: string;
-    enctr_frequency?: string | null;
-    enctr_homeprescription?: string | null;
-    enctr_isactive?: boolean;
-  }>;
+  form_data?: EncounterFormData;
+  calculated_scores?: EncounterCalculatedScores;
+  treatments?: EncounterTreatmentPayloadItem[];
 }
 
 export interface SessionMetricDiff {
