@@ -122,8 +122,9 @@
                 <div class="relative inline-flex items-center">
                   <select
                     [value]="templatesService.activeTemplate()?.tpl_uuid || ''"
+                    [disabled]="isLocked() || hasActiveSession()"
                     (change)="onTemplateSelect($any($event.target).value)"
-                    class="text-xs font-semibold px-2 py-0.5 pr-5 rounded-md bg-brand-50 dark:bg-brand-950/70 text-brand-800 dark:text-brand-300 border border-brand-200 dark:border-brand-800 focus:outline-none focus:ring-1 focus:ring-brand-500 cursor-pointer appearance-none max-w-[150px] truncate">
+                    class="text-xs font-semibold px-2 py-0.5 pr-5 rounded-md bg-brand-50 dark:bg-brand-950/70 text-brand-800 dark:text-brand-300 border border-brand-200 dark:border-brand-800 focus:outline-none focus:ring-1 focus:ring-brand-500 cursor-pointer appearance-none max-w-[150px] truncate disabled:opacity-60 disabled:cursor-not-allowed">
                     @for (tpl of templatesService.templates(); track tpl.tpl_uuid) {
                       <option [value]="tpl.tpl_uuid">
                         {{ tpl.tpl_name }} (v{{ tpl.tpl_version || '1.0' }})
@@ -231,9 +232,10 @@
                   <input 
                     type="text" 
                     [value]="patientName()" 
+                    [disabled]="isLocked()"
                     (input)="onNameInput($event)"
                     placeholder="Nombre del paciente"
-                    class="font-bold text-slate-900 dark:text-white text-base bg-transparent border-b border-dashed border-slate-300 dark:border-darkBg-700 focus:border-brand-500 focus:outline-none pb-0.5">
+                    class="font-bold text-slate-900 dark:text-white text-base bg-transparent border-b border-dashed border-slate-300 dark:border-darkBg-700 focus:border-brand-500 focus:outline-none pb-0.5 disabled:opacity-60 disabled:cursor-not-allowed">
                   @if (age() !== null) {
                     <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-darkBg-700 font-semibold text-slate-600 dark:text-slate-300">{{ age() }} años</span>
                   }
@@ -250,8 +252,9 @@
                     <div class="relative inline-flex items-center">
                       <select
                         [value]="templatesService.activeTemplate()?.tpl_uuid || ''"
+                        [disabled]="isLocked() || hasActiveSession()"
                         (change)="onTemplateSelect($any($event.target).value)"
-                        class="text-xs font-semibold px-3 py-0.5 pr-6 rounded-full bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/70 text-brand-800 dark:text-brand-300 border border-brand-200 dark:border-brand-800 focus:outline-none focus:ring-1 focus:ring-brand-500 cursor-pointer appearance-none">
+                        class="text-xs font-semibold px-3 py-0.5 pr-6 rounded-full bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/70 text-brand-800 dark:text-brand-300 border border-brand-200 dark:border-brand-800 focus:outline-none focus:ring-1 focus:ring-brand-500 cursor-pointer appearance-none disabled:opacity-60 disabled:cursor-not-allowed">
                         @for (tpl of templatesService.templates(); track tpl.tpl_uuid) {
                           <option [value]="tpl.tpl_uuid">
                             {{ tpl.tpl_name }} (v{{ tpl.tpl_version || '1.0' }})
@@ -347,19 +350,21 @@
                 <div class="flex items-center bg-slate-100 dark:bg-darkBg-900 p-1 rounded-xl border border-slate-200 dark:border-darkBg-700 self-start md:self-auto">
                   <button 
                     type="button" 
+                    [disabled]="isLocked()"
                     (click)="setBiologicalGender('femenino')"
                     [class]="sex() === 'femenino' 
-                      ? 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-darkBg-750 text-pink-700 dark:text-pink-300 shadow-xs border border-pink-200 dark:border-pink-800 cursor-pointer'
-                      : 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all border border-transparent cursor-pointer'">
+                      ? 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-darkBg-750 text-pink-700 dark:text-pink-300 shadow-xs border border-pink-200 dark:border-pink-800 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed'
+                      : 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all border border-transparent cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed'">
                     <i class="fa-solid fa-venus text-pink-600 dark:text-pink-400"></i>
                     <span>Femenino (Gineco-Obst.)</span>
                   </button>
                   <button 
                     type="button" 
+                    [disabled]="isLocked()"
                     (click)="setBiologicalGender('masculino')"
                     [class]="sex() === 'masculino' 
-                      ? 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-darkBg-750 text-blue-700 dark:text-blue-300 shadow-xs border border-blue-200 dark:border-blue-800 cursor-pointer'
-                      : 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all border border-transparent cursor-pointer'">
+                      ? 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-darkBg-750 text-blue-700 dark:text-blue-300 shadow-xs border border-blue-200 dark:border-blue-800 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed'
+                      : 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all border border-transparent cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed'">
                     <i class="fa-solid fa-mars text-blue-600 dark:text-blue-400"></i>
                     <span>Masculino (Urología / Andrología)</span>
                   </button>
@@ -370,8 +375,9 @@
                 <input 
                   type="date" 
                   [value]="consultDate()" 
-                  (input)="consultDate.set($any($event.target).value)"
-                  class="px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                  [disabled]="isLocked()"
+                  (input)="onDateChange($any($event.target).value)"
+                  class="px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
               </div>
 
               <!-- Acciones de Consulta en Vista Expandida -->
@@ -423,9 +429,10 @@
               <input 
                 type="text" 
                 [value]="consultReason()" 
+                [disabled]="isLocked()"
                 (input)="onReasonInput($any($event.target).value)"
                 placeholder="Ej: Pérdidas involuntarias de orina al esfuerzo..."
-                class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/70 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/70 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
             </div>
             <div>
               <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -434,9 +441,10 @@
               <input 
                 type="text" 
                 [value]="consultJob()" 
+                [disabled]="isLocked()"
                 (input)="onJobInput($any($event.target).value)"
                 placeholder="Ej: Docente, bipedestación prolongada..."
-                class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/70 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/70 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
             </div>
             <div>
               <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -445,9 +453,10 @@
               <input 
                 type="text" 
                 [value]="consultGoal()" 
+                [disabled]="isLocked()"
                 (input)="onGoalInput($any($event.target).value)"
                 placeholder="Ej: Retomar actividad deportiva sin escapes..."
-                class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/70 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/70 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
             </div>
           </div>
         </div>

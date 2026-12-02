@@ -5,11 +5,26 @@ import { PatientsService } from '@services/patients.service';
 import { AuthService } from '@services/auth.service';
 import { EncountersService } from '@services/encounters.service';
 import { TemplatesService } from '@services/templates.service';
-import { EncounterInterface } from '@interfaces/encounter';
+import { EncounterInterface, StickyBarEncounterData } from '@interfaces/encounter';
 import { SessionComparisonService } from '@services/session-comparison.service';
 
 export type BiologicalSex = 'femenino' | 'masculino';
 export type AutosaveVisualState = 'idle' | 'typing' | 'saving' | 'saved' | 'offline';
+
+function getTodayIsoDate(): string {
+  return new Date().toISOString().split('T')[0];
+}
+
+function normalizeIsoDate(value: Date | string | null | undefined, fallback: string): string {
+  if (!value) return fallback;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return fallback;
+    return trimmed.split('T')[0];
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? fallback : date.toISOString().split('T')[0];
+}
 
 @Component({
   selector: 'app-patient-sticky-bar',
@@ -24,6 +39,8 @@ export class PatientStickyBarComponent {
   readonly encountersService = inject(EncountersService);
   readonly templatesService = inject(TemplatesService);
   readonly sessionComparisonService = inject(SessionComparisonService);
+
+  private lastPatientUuid: string | null = null;
 
   readonly sex = signal<BiologicalSex>('femenino');
   readonly sexChange = output<BiologicalSex>();
@@ -53,7 +70,7 @@ export class PatientStickyBarComponent {
   readonly dni = signal<string>('-');
   readonly healthInsurance = signal<string>('Particular');
   readonly professional = signal<string>('Lic. Profesional');
-  readonly consultDate = signal<string>(new Date().toISOString().split('T')[0]);
+  readonly consultDate = signal<string>(getTodayIsoDate());
 
   readonly consultReason = signal<string>('');
   readonly consultJob = signal<string>('');
@@ -61,8 +78,8 @@ export class PatientStickyBarComponent {
 
   readonly isCompact = signal<boolean>(false);
   readonly isManuallyExpanded = signal<boolean>(false);
-  readonly autosaveState = signal<AutosaveVisualState>('saved');
-  readonly autosaveStatus = signal<string>('Borrador al día');
+  readonly autosaveState = signal<AutosaveVisualState>('idle');
+  readonly autosaveStatus = signal<string>('Autoguardado activo');
 
   constructor() {
     effect(() => {
@@ -71,34 +88,48 @@ export class PatientStickyBarComponent {
         const fullName = `${user.usr_name || ''} ${user.usr_surname || ''}`.trim();
         this.professional.set(fullName ? `Lic. ${fullName}` : 'Lic. Profesional');
       }
+    });
 
+    effect(() => {
       const patient = this.patientsService?.activePatient();
-      if (patient) {
-        this.patientName.set(`${patient.pat_firstname} ${patient.pat_lastname}`.trim());
-        this.dni.set(patient.pat_documentnumber || '-');
-        const bioSex = (patient.pat_biologicalsex?.toLowerCase() as BiologicalSex) || 'femenino';
-        this.sex.set(bioSex);
-        this.sexChange.emit(bioSex);
-        if (patient.pat_birthdate) {
-          this.age.set(this.patientsService?.calculateAge(patient.pat_birthdate) ?? null);
-        } else {
-          this.age.set(null);
-        }
-        const hc = patient.pat_documentnumber
-          ? `#HC-${patient.pat_documentnumber}`
-          : `#PLV-${patient.pat_uuid.slice(0, 8).toUpperCase()}`;
-        this.historyNumber.set(hc);
-        if (patient.pat_medicalcoverage) {
-          this.healthInsurance.set(
-            `${patient.pat_medicalcoverage}${patient.pat_affiliatenumber ? ' #' + patient.pat_affiliatenumber : ''}`
-          );
-        } else {
-          this.healthInsurance.set('Particular');
-        }
-        if (patient.pat_occupation) {
-          this.consultJob.set(patient.pat_occupation);
-        }
+      if (!patient) {
+        this.lastPatientUuid = null;
+        return;
       }
+
+      if (patient.pat_uuid === this.lastPatientUuid) {
+        return;
+      }
+
+      this.lastPatientUuid = patient.pat_uuid;
+      this.patientName.set(`${patient.pat_firstname} ${patient.pat_lastname}`.trim());
+      this.dni.set(patient.pat_documentnumber || '-');
+
+      const bioSex: BiologicalSex =
+        patient.pat_biologicalsex?.toLowerCase() === 'masculino' ? 'masculino' : 'femenino';
+      this.sex.set(bioSex);
+      this.sexChange.emit(bioSex);
+
+      if (patient.pat_birthdate) {
+        this.age.set(this.patientsService?.calculateAge(patient.pat_birthdate) ?? null);
+      } else {
+        this.age.set(null);
+      }
+
+      const hc = patient.pat_documentnumber
+        ? `#HC-${patient.pat_documentnumber}`
+        : `#PLV-${patient.pat_uuid.slice(0, 8).toUpperCase()}`;
+      this.historyNumber.set(hc);
+
+      if (patient.pat_medicalcoverage) {
+        this.healthInsurance.set(
+          `${patient.pat_medicalcoverage}${patient.pat_affiliatenumber ? ' #' + patient.pat_affiliatenumber : ''}`
+        );
+      } else {
+        this.healthInsurance.set('Particular');
+      }
+
+      this.consultJob.set(patient.pat_occupation || '');
     });
   }
 
@@ -127,6 +158,7 @@ export class PatientStickyBarComponent {
   }
 
   setBiologicalGender(selectedSex: BiologicalSex): void {
+    if (this.isLocked()) return;
     if (this.sex() === selectedSex) return;
 
     this.sex.set(selectedSex);
@@ -138,9 +170,16 @@ export class PatientStickyBarComponent {
     );
 
     this.sexChange.emit(selectedSex);
+    this.setSavedStatus('Cambios pendientes...', 'typing');
+    this.onDraftChange.emit();
+  }
+
+  setSex(selectedSex: BiologicalSex): void {
+    this.setBiologicalGender(selectedSex);
   }
 
   onNameInput(event: Event): void {
+    if (this.isLocked()) return;
     const input = event.target as HTMLInputElement;
     this.patientName.set(input.value);
   }
@@ -173,6 +212,7 @@ export class PatientStickyBarComponent {
   }
 
   onTemplateSelect(tplUuid: string): void {
+    if (this.isLocked()) return;
     if (this.hasActiveSession()) {
       this.toast.warning('No es posible cambiar la plantilla de una consulta ya iniciada.');
       return;
@@ -185,49 +225,70 @@ export class PatientStickyBarComponent {
   }
 
   hydrateEncounter(encounter: EncounterInterface | null): void {
+    const activePatient = this.patientsService?.activePatient();
+    const defaultSex: BiologicalSex =
+      activePatient?.pat_biologicalsex?.toLowerCase() === 'masculino' ? 'masculino' : 'femenino';
+    const defaultJob = activePatient?.pat_occupation || '';
+    const today = getTodayIsoDate();
+
     if (!encounter) {
-      this.consultDate.set(new Date().toISOString().split('T')[0]);
+      this.consultDate.set(today);
       this.consultReason.set('');
-      this.consultJob.set('');
+      this.consultJob.set(defaultJob);
       this.consultGoal.set('');
+      this.sex.set(defaultSex);
+      this.sexChange.emit(defaultSex);
+      this.autosaveState.set('idle');
       this.autosaveStatus.set('Autoguardado activo');
       return;
     }
 
-    if (encounter.enc_date) {
-      const dateStr =
-        typeof encounter.enc_date === 'string'
-          ? encounter.enc_date.split('T')[0]
-          : new Date(encounter.enc_date).toISOString().split('T')[0];
-      this.consultDate.set(dateStr);
-    }
-    if (encounter.enc_reason) {
-      this.consultReason.set(encounter.enc_reason);
-    }
-    const formData = encounter.encounter_data?.encd_formdata;
-    if (formData?.['consultJob']) {
-      this.consultJob.set(formData['consultJob']);
-    }
-    if (formData?.['consultGoal']) {
-      this.consultGoal.set(formData['consultGoal']);
-    }
+    const formData = encounter.encounter_data?.encd_formdata as Record<string, any> | undefined;
+    const rawDate = (formData?.['consultDate'] as string | undefined) || encounter.enc_date;
+    this.consultDate.set(normalizeIsoDate(rawDate, today));
+
+    const hydratedReason =
+      typeof encounter.enc_reason === 'string'
+        ? encounter.enc_reason
+        : typeof formData?.['consultReason'] === 'string'
+        ? formData['consultReason']
+        : '';
+    this.consultReason.set(hydratedReason);
+
+    this.consultJob.set(
+      typeof formData?.['consultJob'] === 'string' ? formData['consultJob'] : ''
+    );
+    this.consultGoal.set(
+      typeof formData?.['consultGoal'] === 'string' ? formData['consultGoal'] : ''
+    );
+
+    const hydratedSex = formData?.['biologicalSex'];
+    const resolvedSex: BiologicalSex =
+      hydratedSex === 'femenino' || hydratedSex === 'masculino' ? hydratedSex : defaultSex;
+    this.sex.set(resolvedSex);
+    this.sexChange.emit(resolvedSex);
+
     if (encounter.practitioner) {
       const name = `${encounter.practitioner.usr_name || ''} ${encounter.practitioner.usr_surname || ''}`.trim();
       if (name) {
         this.professional.set(`Lic. ${name}`);
       }
     }
+
+    this.autosaveState.set('saved');
     this.autosaveStatus.set(
       encounter.enc_status === 'SIGNED_LOCKED' ? 'Consulta firmada' : 'Guardado previo'
     );
   }
 
   saveRecord(): void {
+    if (this.isLocked()) return;
     this.setSavedStatus('Guardando...', 'saving');
     this.onSave.emit();
   }
 
   signRecord(): void {
+    if (this.isLocked()) return;
     this.onSign.emit();
   }
 
@@ -236,25 +297,35 @@ export class PatientStickyBarComponent {
     this.autosaveState.set(state);
   }
 
+  onDateChange(val: string): void {
+    if (this.isLocked()) return;
+    this.consultDate.set(val);
+    this.setSavedStatus('Cambios pendientes...', 'typing');
+    this.onDraftChange.emit();
+  }
+
   onReasonInput(val: string): void {
+    if (this.isLocked()) return;
     this.consultReason.set(val);
     this.setSavedStatus('Cambios pendientes...', 'typing');
     this.onDraftChange.emit();
   }
 
   onJobInput(val: string): void {
+    if (this.isLocked()) return;
     this.consultJob.set(val);
     this.setSavedStatus('Cambios pendientes...', 'typing');
     this.onDraftChange.emit();
   }
 
   onGoalInput(val: string): void {
+    if (this.isLocked()) return;
     this.consultGoal.set(val);
     this.setSavedStatus('Cambios pendientes...', 'typing');
     this.onDraftChange.emit();
   }
 
-  getData(): Record<string, any> {
+  getData(): StickyBarEncounterData {
     return {
       consultDate: this.consultDate(),
       consultReason: this.consultReason(),
