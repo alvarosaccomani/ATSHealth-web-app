@@ -1,6 +1,10 @@
 import { Injectable, signal } from '@angular/core';
 import { Subject } from 'rxjs';
-import { PreSignAuditReport, PreSignValidationItem } from '@interfaces/encounter';
+import {
+  ClosureFormData,
+  PreSignAuditReport,
+  PreSignValidationItem,
+} from '@interfaces/encounter';
 
 export interface PreSignAuditContext {
   patient: any;
@@ -12,6 +16,7 @@ export interface PreSignAuditContext {
   s2Data?: any;
   s3Data?: any;
   s4Data?: any;
+  s5Data?: ClosureFormData | Record<string, any>;
   dynamicData?: Record<string, any>;
   isDynamicEngine?: boolean;
 }
@@ -174,6 +179,35 @@ export class PreSignAuditService {
         : 'No se detalló evolución o síntesis SOAP para la sesión actual.',
       isBlocking: false,
     });
+
+    // Motivo de Cierre y Descripción Clínica (Etapa 5)
+    const s5Record = ctx.s5Data as Record<string, any> | undefined;
+    const closureOutcome =
+      typeof s5Record?.['outcome'] === 'string' ? s5Record['outcome'].trim() : '';
+    if (
+      closureOutcome === 'treatment_completed' ||
+      closureOutcome === 'abandoned' ||
+      closureOutcome === 'other'
+    ) {
+      const descriptions = s5Record?.['descriptions'] as Record<string, any> | undefined;
+      const closureDescription = hasNonEmptyText(s5Record?.['activeDescription'])
+        ? String(s5Record?.['activeDescription']).trim()
+        : hasNonEmptyText(descriptions?.[closureOutcome])
+        ? String(descriptions?.[closureOutcome]).trim()
+        : '';
+      const hasClosureDescription = closureDescription.length > 0;
+      items.push({
+        id: 'closure_reason_detail',
+        label: 'Motivo de cierre y descripción clínica',
+        category: 'CLINICAL_CORE',
+        stageId: 5,
+        severity: hasClosureDescription ? 'valid' : 'warning',
+        message: hasClosureDescription
+          ? 'Motivo de cierre y descripción clínica registrados.'
+          : 'Se seleccionó un motivo de cierre pero falta completar su descripción.',
+        isBlocking: false,
+      });
+    }
 
     const errorsCount = items.filter((it) => it.severity === 'error').length;
     const warningsCount = items.filter((it) => it.severity === 'warning').length;
