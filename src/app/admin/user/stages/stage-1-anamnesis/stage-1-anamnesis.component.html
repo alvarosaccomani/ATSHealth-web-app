@@ -35,16 +35,28 @@
           <i class="fa-solid fa-dna text-brand-600"></i> Metabólicas & Endócrinas
         </h3>
         <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-          <input type="checkbox" class="rounded text-brand-600 focus:ring-brand-500">
+          <input
+            type="checkbox"
+            [checked]="comorbidities().diabetes"
+            (change)="toggleComorbidity('diabetes', $any($event.target).checked)"
+            class="rounded text-brand-600 focus:ring-brand-500">
           <span>Diabetes Mellitus (I / II / Gestacional)</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-          <input type="checkbox" class="rounded text-brand-600 focus:ring-brand-500">
+          <input
+            type="checkbox"
+            [checked]="comorbidities().hypothyroidism"
+            (change)="toggleComorbidity('hypothyroidism', $any($event.target).checked)"
+            class="rounded text-brand-600 focus:ring-brand-500">
           <span>Hipotiroidismo / Enf. Tiroidea</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-          <input type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500">
-          <span>Sobrepeso / Obesidad (IMC > 27)</span>
+          <input
+            type="checkbox"
+            [checked]="comorbidities().overweight"
+            (change)="toggleComorbidity('overweight', $any($event.target).checked)"
+            class="rounded text-brand-600 focus:ring-brand-500">
+          <span>Sobrepeso / Obesidad (IMC &gt; 27)</span>
         </label>
       </div>
 
@@ -54,15 +66,27 @@
           <i class="fa-solid fa-bone text-amber-500"></i> Tejido Conectivo & Reuma
         </h3>
         <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-          <input type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500">
+          <input
+            type="checkbox"
+            [checked]="comorbidities().jointHypermobility"
+            (change)="toggleComorbidity('jointHypermobility', $any($event.target).checked)"
+            class="rounded text-brand-600 focus:ring-brand-500">
           <span>Hiperlaxitud Articular (Score Beighton &ge; 4)</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-          <input type="checkbox" class="rounded text-brand-600 focus:ring-brand-500">
+          <input
+            type="checkbox"
+            [checked]="comorbidities().fibromyalgia"
+            (change)="toggleComorbidity('fibromyalgia', $any($event.target).checked)"
+            class="rounded text-brand-600 focus:ring-brand-500">
           <span>Fibromialgia / Síndrome de Sensibilización Central</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-          <input type="checkbox" class="rounded text-brand-600 focus:ring-brand-500">
+          <input
+            type="checkbox"
+            [checked]="comorbidities().collagenopathy"
+            (change)="toggleComorbidity('collagenopathy', $any($event.target).checked)"
+            class="rounded text-brand-600 focus:ring-brand-500">
           <span>Colagenopatía (Ehlers-Danlos / Marfan)</span>
         </label>
       </div>
@@ -73,15 +97,27 @@
           <i class="fa-solid fa-lungs text-blue-500"></i> Respiratorias & Neurales
         </h3>
         <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-          <input type="checkbox" class="rounded text-brand-600 focus:ring-brand-500">
+          <input
+            type="checkbox"
+            [checked]="comorbidities().respiratoryChronicCough"
+            (change)="toggleComorbidity('respiratoryChronicCough', $any($event.target).checked)"
+            class="rounded text-brand-600 focus:ring-brand-500">
           <span>Asma / EPOC / Tos Crónica de esfuerzo</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-          <input type="checkbox" class="rounded text-brand-600 focus:ring-brand-500">
+          <input
+            type="checkbox"
+            [checked]="comorbidities().neurologicalDisease"
+            (change)="toggleComorbidity('neurologicalDisease', $any($event.target).checked)"
+            class="rounded text-brand-600 focus:ring-brand-500">
           <span>Enf. Neurológica (Parkinson, EM, ACV, Lesión medular)</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
-          <input type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500">
+          <input
+            type="checkbox"
+            [checked]="comorbidities().lumbarPelvicPain"
+            (change)="toggleComorbidity('lumbarPelvicPain', $any($event.target).checked)"
+            class="rounded text-brand-600 focus:ring-brand-500">
           <span>Lumbopelvialgia / Hernia Discal L4-S1 previa</span>
         </label>
       </div>
@@ -92,11 +128,21 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-100 dark:border-darkBg-700 text-xs">
       <div>
         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Medicación Habitual (con impacto sobre el detrusor o colágeno)</label>
-        <input type="text" value="Levotiroxina 50mcg, anticonceptivos orales de baja dosis. Sin diuréticos." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+        <input
+          type="text"
+          [value]="medication()"
+          (input)="medication.set($any($event.target).value)"
+          placeholder="Ej: Levotiroxina 50mcg, anticonceptivos orales de baja dosis. Sin diuréticos."
+          class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
       </div>
       <div>
         <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Alergias Conocidas (Látex, siliconas, geles conductores)</label>
-        <input type="text" value="Ninguna conocida a látex o geles hidrosolubles." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+        <input
+          type="text"
+          [value]="allergies()"
+          (input)="allergies.set($any($event.target).value)"
+          placeholder="Ej: Ninguna conocida a látex o geles hidrosolubles."
+          class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
       </div>
     </div>
 
@@ -228,25 +274,45 @@
           <div class="grid grid-cols-2 gap-2 text-[11px]">
             <div>
               <label class="block text-slate-500 dark:text-slate-400 mb-0.5">Fecha de Firma</label>
-              <input type="date" value="2026-10-22" class="w-full p-1.5 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-800">
+              <input
+                type="date"
+                [value]="consentSignedDate()"
+                (input)="consentSignedDate.set($any($event.target).value)"
+                class="w-full p-1.5 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-800">
             </div>
             <div>
               <label class="block text-slate-500 dark:text-slate-400 mb-0.5">Versión Modelo</label>
-              <input type="text" value="CI-PELVI-v4.2" readonly class="w-full p-1.5 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-slate-100 dark:bg-darkBg-700 font-mono text-slate-600 dark:text-slate-300">
+              <input
+                type="text"
+                [value]="consentModelVersion()"
+                readonly
+                class="w-full p-1.5 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-slate-100 dark:bg-darkBg-700 font-mono text-slate-600 dark:text-slate-300">
             </div>
           </div>
 
           <div class="space-y-1.5 pt-1 text-[11px] text-slate-600 dark:text-slate-300">
             <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500">
+              <input
+                type="checkbox"
+                [checked]="authorizesIntracavitaryPalpation()"
+                (change)="authorizesIntracavitaryPalpation.set($any($event.target).checked)"
+                class="rounded text-brand-600 focus:ring-brand-500">
               <span>Autoriza palpación intracavitaria (vaginal / anorrectal)</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500">
+              <input
+                type="checkbox"
+                [checked]="authorizesElectrotherapyBiofeedback()"
+                (change)="authorizesElectrotherapyBiofeedback.set($any($event.target).checked)"
+                class="rounded text-brand-600 focus:ring-brand-500">
               <span>Autoriza electroestimulación / biofeedback / aparatología</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" class="rounded text-brand-600 focus:ring-brand-500">
+              <input
+                type="checkbox"
+                [checked]="authorizesMedicalPhotography()"
+                (change)="authorizesMedicalPhotography.set($any($event.target).checked)"
+                class="rounded text-brand-600 focus:ring-brand-500">
               <span>Autoriza registro fotográfico exclusivamente médico/docente</span>
             </label>
           </div>
@@ -273,8 +339,8 @@
                 <i class="fa-solid fa-file-pdf"></i>
               </span>
               <div class="truncate">
-                <span class="font-semibold text-slate-800 dark:text-slate-200 block truncate">Consentimiento_Mariana_Gonzalez_Rivas_Firmado.pdf</span>
-                <span class="text-[10px] text-slate-400">1.8 MB • Subido el 22/10/2026 • Huella SHA-256 válida</span>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 block truncate">Consentimiento informado adjunto</span>
+                <span class="text-[10px] text-slate-400">Modelo {{ consentModelVersion() }}{{ consentSignedDate() ? ' • Fecha: ' + consentSignedDate() : '' }}</span>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 ml-2">
@@ -423,19 +489,33 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <span class="block text-slate-500 dark:text-slate-400 mb-1">Edad Gestacional</span>
-              <input type="text" placeholder="ej. 34 semanas" class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
+              <input
+                type="text"
+                [value]="gestationalAge()"
+                (input)="gestationalAge.set($any($event.target).value)"
+                placeholder="ej. 34 semanas"
+                class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
             </div>
             <div>
               <span class="block text-slate-500 dark:text-slate-400 mb-1">Entrenamiento Epi-No</span>
-              <select class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
-                <option>No iniciado</option>
-                <option>Iniciado (&lt; 20cm elastancia)</option>
-                <option>Avanzado (&ge; 24cm elastancia)</option>
+              <select
+                [value]="epiNoTraining()"
+                (change)="epiNoTraining.set($any($event.target).value)"
+                class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
+                <option value="">Seleccionar...</option>
+                <option value="No iniciado">No iniciado</option>
+                <option value="Iniciado (< 20cm elastancia)">Iniciado (&lt; 20cm elastancia)</option>
+                <option value="Avanzado (>= 24cm elastancia)">Avanzado (&ge; 24cm elastancia)</option>
               </select>
             </div>
             <div>
               <span class="block text-slate-500 dark:text-slate-400 mb-1">Masaje Perineal Domiciliario</span>
-              <input type="text" value="3 veces por semana con aceite de almendras" class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
+              <input
+                type="text"
+                [value]="perinealMassage()"
+                (input)="perinealMassage.set($any($event.target).value)"
+                placeholder="Ej: 3 veces por semana con aceite de almendras"
+                class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
             </div>
           </div>
         </div>
@@ -450,18 +530,32 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <span class="block text-slate-500 dark:text-slate-400 mb-1">Tiempo Transcurrido Puerperio</span>
-              <input type="text" value="8 meses (Lactancia materna continuada activa)" class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
+              <input
+                type="text"
+                [value]="postpartumTime()"
+                (input)="postpartumTime.set($any($event.target).value)"
+                placeholder="Ej: 8 meses (lactancia materna activa)"
+                class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
             </div>
             <div>
               <span class="block text-slate-500 dark:text-slate-400 mb-1">Cicatriz Perineal / Cesárea</span>
-              <input type="text" value="Episiotomía derecha con dolor a la presión (EVA 4/10)" class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
+              <input
+                type="text"
+                [value]="perinealOrCesareanScar()"
+                (input)="perinealOrCesareanScar.set($any($event.target).value)"
+                placeholder="Ej: Episiotomía derecha con dolor a la presión (EVA 4/10)"
+                class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
             </div>
             <div>
               <span class="block text-slate-500 dark:text-slate-400 mb-1">Lactancia & Hipoestrogenismo</span>
-              <select class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
-                <option selected>Lactancia materna exclusiva (sequedad/atrofia tisular)</option>
-                <option>Lactancia mixta</option>
-                <option>Fórmula exclusiva / ciclos menstruales restituidos</option>
+              <select
+                [value]="lactationHypoestrogenism()"
+                (change)="lactationHypoestrogenism.set($any($event.target).value)"
+                class="w-full p-2 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750">
+                <option value="">Seleccionar...</option>
+                <option value="Lactancia materna exclusiva (sequedad/atrofia tisular)">Lactancia materna exclusiva (sequedad/atrofia tisular)</option>
+                <option value="Lactancia mixta">Lactancia mixta</option>
+                <option value="Fórmula exclusiva / ciclos menstruales restituidos">Fórmula exclusiva / ciclos menstruales restituidos</option>
               </select>
             </div>
           </div>
@@ -484,24 +578,43 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
         <div>
           <label class="block text-slate-500 dark:text-slate-400 mb-1">Intervención Quirúrgica</label>
-          <select class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 font-semibold">
-            <option>Prostatectomía Radical Robot-Asistida (da Vinci)</option>
-            <option>Prostatectomía Radical Abierta</option>
-            <option>RTU de Próstata / Enucleación HoLEP</option>
-            <option>Sin cirugía previa (Dolor / Vejiga hiperactiva)</option>
+          <select
+            [value]="maleSurgicalIntervention()"
+            (change)="maleSurgicalIntervention.set($any($event.target).value)"
+            class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 font-semibold">
+            <option value="">Seleccionar...</option>
+            <option value="Prostatectomía Radical Robot-Asistida (da Vinci)">Prostatectomía Radical Robot-Asistida (da Vinci)</option>
+            <option value="Prostatectomía Radical Abierta">Prostatectomía Radical Abierta</option>
+            <option value="RTU de Próstata / Enucleación HoLEP">RTU de Próstata / Enucleación HoLEP</option>
+            <option value="Sin cirugía previa (Dolor / Vejiga hiperactiva)">Sin cirugía previa (Dolor / Vejiga hiperactiva)</option>
           </select>
         </div>
         <div>
           <label class="block text-slate-500 dark:text-slate-400 mb-1">Retiro de Sonda Foley</label>
-          <input type="text" placeholder="ej. Hace 4 semanas" class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750">
+          <input
+            type="text"
+            [value]="maleFoleyRemoval()"
+            (input)="maleFoleyRemoval.set($any($event.target).value)"
+            placeholder="ej. Hace 4 semanas"
+            class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750">
         </div>
         <div>
           <label class="block text-slate-500 dark:text-slate-400 mb-1">Pad Test (24 horas)</label>
-          <input type="text" placeholder="ej. 3 protectores / 85 gramos" class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 font-semibold">
+          <input
+            type="text"
+            [value]="malePadTest24h()"
+            (input)="malePadTest24h.set($any($event.target).value)"
+            placeholder="ej. 3 protectores / 85 gramos"
+            class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 font-semibold">
         </div>
         <div>
           <label class="block text-slate-500 dark:text-slate-400 mb-1">Score NIH-CPSI (Dolor/Urinario)</label>
-          <input type="text" placeholder="Score 0 - 43" class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750">
+          <input
+            type="text"
+            [value]="maleNihCpsiScore()"
+            (input)="maleNihCpsiScore.set($any($event.target).value)"
+            placeholder="Score 0 - 43"
+            class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750">
         </div>
       </div>
     </div>
@@ -605,14 +718,6 @@
           [value]="iciqImpact()" 
           (input)="iciqImpact.set(+$any($event.target).value)" 
           class="w-full accent-teal-600 cursor-pointer">
-        
-        <div class="pt-3 border-t border-slate-100 dark:border-darkBg-700 text-[11px] space-y-1">
-          <span class="font-bold text-slate-700 dark:text-slate-300 block">Diagnóstico presuntivo por clínica:</span>
-          <div class="flex flex-wrap gap-1.5">
-            <span class="px-2 py-0.5 rounded-md bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 font-semibold">IUE Predominante</span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-darkBg-700 text-slate-600 dark:text-slate-300">Gasto diario: 2 protectores</span>
-          </div>
-        </div>
       </div>
 
     </div>
@@ -632,9 +737,18 @@
 
     <!-- Selector Visual Bristol (Tipos 1 a 7) -->
     <div class="mb-5">
-      <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
-        SELECCIONE LA CONSISTENCIA PREDOMINANTE DE LAS HECES (ESCALA DE BRISTOL)
-      </label>
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+          SELECCIONE LA CONSISTENCIA PREDOMINANTE DE LAS HECES (ESCALA DE BRISTOL)
+        </label>
+        <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+          @if (selectedBristol() !== null) {
+            Tipo {{ selectedBristol() }} seleccionado
+          } @else {
+            Sin seleccionar
+          }
+        </span>
+      </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
         @for (item of bristolTypes; track item.type) {
           <div 
@@ -656,27 +770,39 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs">
       <div>
         <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Frecuencia Evacuatoria</label>
-        <select class="w-full px-3 py-2 bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 rounded-lg text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+        <select
+          [value]="bowelFrequency()"
+          (change)="bowelFrequency.set($any($event.target).value)"
+          class="w-full px-3 py-2 bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 rounded-lg text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          <option value="">Seleccionar...</option>
           <option value="diaria">1 vez por día (Normal)</option>
-          <option value="dias_alternos" selected>Cada 2 a 3 días (Tendencia a constipación)</option>
+          <option value="dias_alternos">Cada 2 a 3 días (Tendencia a constipación)</option>
           <option value="semanal">Menos de 2 veces por semana (Constipación severa)</option>
           <option value="frecuente">Más de 3 veces al día</option>
         </select>
       </div>
       <div>
         <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Esfuerzo / Maniobras Defecatorias</label>
-        <select class="w-full px-3 py-2 bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 rounded-lg text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+        <select
+          [value]="bowelStraining()"
+          (change)="bowelStraining.set($any($event.target).value)"
+          class="w-full px-3 py-2 bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 rounded-lg text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          <option value="">Seleccionar...</option>
           <option value="sin_esfuerzo">Evacuación espontánea sin pujo forzado</option>
-          <option value="esfuerzo_moderado" selected>Pujo prolongado e intenso (> 15 minutos)</option>
+          <option value="esfuerzo_moderado">Pujo prolongado e intenso (&gt; 15 minutos)</option>
           <option value="digitacion_vaginal">Maniobra digital de reducción vaginal (Rectocele)</option>
           <option value="digitacion_anal">Evacuación digital anal asistida</option>
         </select>
       </div>
       <div>
         <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Incontinencia Anal / Fecal (Escala Wexner)</label>
-        <select class="w-full px-3 py-2 bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 rounded-lg text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+        <select
+          [value]="bowelAnalIncontinence()"
+          (change)="bowelAnalIncontinence.set($any($event.target).value)"
+          class="w-full px-3 py-2 bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700 rounded-lg text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          <option value="">Seleccionar...</option>
           <option value="continente_total">Continencia total (Gases y heces)</option>
-          <option value="incontinencia_gases" selected>Escape involuntario de gases (Frecuente)</option>
+          <option value="incontinencia_gases">Escape involuntario de gases (Frecuente)</option>
           <option value="incontinencia_liquida">Escape de heces líquidas / Manchas (Soiling)</option>
           <option value="incontinencia_solida">Incontinencia a heces sólidas</option>
         </select>
@@ -703,6 +829,7 @@
           [value]="sexualActivity()"
           (change)="setSexualActivity($any($event.target).value)"
           class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          <option value="">Seleccionar...</option>
           <option value="Sí, con coito y penetración">Sí, con coito y penetración</option>
           <option value="Sí, no coital / evitación por dolor">Sí, no coital / evitación por dolor</option>
           <option value="Inactiva por molestia o temor">Inactiva por molestia o temor</option>
@@ -723,7 +850,8 @@
           max="10"
           [disabled]="!isSexualActive()"
           [value]="sexualPainEva() ?? ''"
-          (input)="sexualPainEva.set($any($event.target).valueAsNumber)"
+          (input)="setSexualPainEva($any($event.target).value)"
+          placeholder="0 - 10"
           class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 font-semibold text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-darkBg-800 disabled:cursor-not-allowed">
       </div>
 
@@ -739,6 +867,7 @@
           [value]="dyspareuniaLocation()"
           (change)="dyspareuniaLocation.set($any($event.target).value)"
           class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-darkBg-800 disabled:cursor-not-allowed">
+          <option value="">Seleccionar...</option>
           <option value="Superficial (intróito / cicatriz episiotomía)">Superficial (intróito / cicatriz episiotomía)</option>
           <option value="Profunda (fondos de saco / cuello uterino)">Profunda (fondos de saco / cuello uterino)</option>
           <option value="Mixta / Vaginismo">Mixta / Vaginismo</option>
@@ -758,6 +887,7 @@
           [disabled]="!isSexualActive()"
           [value]="swabTest()"
           (input)="swabTest.set($any($event.target).value)"
+          placeholder="Ej: Negativo / Alodinia en hora 5 y 7..."
           class="w-full p-2 border border-slate-200 dark:border-darkBg-700 rounded-lg bg-white dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-darkBg-800 disabled:cursor-not-allowed">
       </div>
     </div>
@@ -952,6 +1082,12 @@
                 </button>
               </td>
             </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
+                Sin registros cargados para el Día {{ activeDiaryDay() }}. Haga clic en "Agregar Registro" para comenzar.
+              </td>
+            </tr>
           }
         </tbody>
       </table>
@@ -988,16 +1124,12 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
       <div class="space-y-3">
         <label class="block font-semibold text-slate-700 dark:text-slate-300">Conclusiones de Estudios Previos</label>
-        <textarea rows="3" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none">Estudio Urodinámico (15/09/2026): Demuestra incontinencia urinaria de esfuerzo urodinámica con presión de fuga (VLPP) en 75 cmH2O. Sin hiperactividad del detrusor. Cistometría con capacidad cistomanométrica máxima normal de 420 ml.</textarea>
-        
-        <div class="flex flex-wrap gap-2">
-          <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-darkBg-700 font-medium text-slate-600 dark:text-slate-300">
-            <i class="fa-solid fa-file-pdf text-rose-500 mr-1"></i> Urodinamia_Informe.pdf (1.4 MB)
-          </span>
-          <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-darkBg-700 font-medium text-slate-600 dark:text-slate-300">
-            <i class="fa-solid fa-image text-blue-500 mr-1"></i> EcoTransperineal_Valsalva.jpg (820 KB)
-          </span>
-        </div>
+        <textarea
+          rows="4"
+          [value]="studiesConclusions()"
+          (input)="studiesConclusions.set($any($event.target).value)"
+          placeholder="Ej: Estudio urodinámico (VLPP, cistometría), ecografía transperineal dinámica, resonancia magnética o informes complementarios..."
+          class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
       </div>
 
       <div class="border-2 border-dashed border-slate-300 dark:border-darkBg-700 rounded-2xl p-5 text-center flex flex-col items-center justify-center bg-slate-50/50 dark:bg-darkBg-750/50 hover:bg-slate-50 dark:hover:bg-darkBg-750 transition-colors cursor-pointer">

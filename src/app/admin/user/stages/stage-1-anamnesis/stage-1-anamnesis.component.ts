@@ -1,6 +1,11 @@
 import { Component, input, output, signal, computed, effect } from '@angular/core';
 import { BiologicalSex } from '../../patient-sticky-bar/patient-sticky-bar.component';
 import { ConsentModalComponent } from '@components/consent-modal/consent-modal.component';
+import {
+  AnamnesisComorbidities,
+  AnamnesisFormData,
+  EncounterStageContract,
+} from '@interfaces/encounter';
 
 export interface BristolItem {
   type: number;
@@ -38,56 +43,96 @@ export interface ObstetricHistoryState {
   traumaPerineal: PerinealTraumaType;
 }
 
+const DEFAULT_CONSENT_MODEL_VERSION = 'CI-PELVI-v4.2';
+
+function createDefaultComorbidities(): AnamnesisComorbidities {
+  return {
+    diabetes: false,
+    hypothyroidism: false,
+    overweight: false,
+    jointHypermobility: false,
+    fibromyalgia: false,
+    collagenopathy: false,
+    respiratoryChronicCough: false,
+    neurologicalDisease: false,
+    lumbarPelvicPain: false,
+  };
+}
+
+function createEmptyDiaryDays(): Record<number, DiaryEntry[]> {
+  return { 1: [], 2: [], 3: [] };
+}
+
 @Component({
   selector: 'app-stage-1-anamnesis',
   imports: [ConsentModalComponent],
   templateUrl: './stage-1-anamnesis.component.html',
   styleUrl: './stage-1-anamnesis.component.scss',
 })
-export class Stage1AnamnesisComponent {
+export class Stage1AnamnesisComponent implements EncounterStageContract<AnamnesisFormData> {
   readonly sex = input<BiologicalSex>('femenino');
   readonly isReadonly = input<boolean>(false);
   readonly nextStage = output<number>();
 
-  // Consentimiento
-  readonly consentStatus = signal<'signed' | 'digital' | 'pending' | 'revoked'>('signed');
-  readonly isConsentModalOpen = signal<boolean>(false);
-  readonly consentFileUploaded = signal<boolean>(true);
-
-  // Fase Gineco-Obstétrica
-  readonly obstetricPhase = signal<'postparto' | 'preparto' | 'no_aplica'>('postparto');
-
-  // Patologías no listadas y Antecedentes Quirúrgicos
+  // Card A: Comorbidities, Medication, Allergies & Surgical History
+  readonly comorbidities = signal<AnamnesisComorbidities>(createDefaultComorbidities());
+  readonly medication = signal<string>('');
+  readonly allergies = signal<string>('');
   readonly otherComorbidities = signal<string>('');
   readonly hasSurgeries = signal<boolean>(false);
   readonly surgeriesDetail = signal<string>('');
 
-  // Esfera Sexual & Evaluación del Dolor
-  readonly sexualActivity = signal<string>('Sí, con coito y penetración');
-  readonly isSexualActive = computed(() => this.sexualActivity() !== 'Sin pareja actual / Inactivo');
-  readonly sexualPainEva = signal<number | null>(5);
-  readonly dyspareuniaLocation = signal<string>('Superficial (intróito / cicatriz episiotomía)');
-  readonly swabTest = signal<string>('Positivo en hora 5 y 7 (alodinia leve)');
+  // Card B: Informed Consent
+  readonly consentStatus = signal<'signed' | 'digital' | 'pending' | 'revoked'>('pending');
+  readonly isConsentModalOpen = signal<boolean>(false);
+  readonly consentFileUploaded = signal<boolean>(false);
+  readonly consentSignedDate = signal<string>('');
+  readonly consentModelVersion = signal<string>(DEFAULT_CONSENT_MODEL_VERSION);
+  readonly authorizesIntracavitaryPalpation = signal<boolean>(false);
+  readonly authorizesElectrotherapyBiofeedback = signal<boolean>(false);
+  readonly authorizesMedicalPhotography = signal<boolean>(false);
 
-  // Antecedentes Gineco-Obstétricos Reactivos
-  readonly gestas = signal<number>(2);
-  readonly partos = signal<number>(1);
+  // Card C: Obstetric / Gynecologic & Male Urology
+  readonly obstetricPhase = signal<'postparto' | 'preparto' | 'no_aplica'>('no_aplica');
+  readonly gestas = signal<number>(0);
+  readonly partos = signal<number>(0);
   readonly cesareas = signal<number>(0);
-  readonly abortos = signal<number>(1);
-  readonly pesoFetalMax = signal<number | null>(3750);
-  readonly traumaPerineal = signal<PerinealTraumaType>('episiotomia');
+  readonly abortos = signal<number>(0);
+  readonly pesoFetalMax = signal<number | null>(null);
+  readonly traumaPerineal = signal<PerinealTraumaType>('no_aplica');
 
-  // Reglas Clínicas Reactivas (Computeds)
+  // Prepartum details
+  readonly gestationalAge = signal<string>('');
+  readonly epiNoTraining = signal<string>('');
+  readonly perinealMassage = signal<string>('');
+
+  // Postpartum details
+  readonly postpartumTime = signal<string>('');
+  readonly perinealOrCesareanScar = signal<string>('');
+  readonly lactationHypoestrogenism = signal<string>('');
+
+  // Male urology details
+  readonly maleSurgicalIntervention = signal<string>('');
+  readonly maleFoleyRemoval = signal<string>('');
+  readonly malePadTest24h = signal<string>('');
+  readonly maleNihCpsiScore = signal<string>('');
+
+  // Card F: Sexual History & Pain Assessment
+  readonly sexualActivity = signal<string>('');
+  readonly isSexualActive = computed(() => {
+    const activity = this.sexualActivity();
+    return activity !== '' && activity !== 'Sin pareja actual / Inactivo';
+  });
+  readonly sexualPainEva = signal<number | null>(null);
+  readonly dyspareuniaLocation = signal<string>('');
+  readonly swabTest = signal<string>('');
+
+  // Reactive Clinical Rules
   readonly isFemale = computed(() => this.sex() === 'femenino');
-
-  // Si gestas == 0 o no es mujer, no pueden existir datos de partos/cesáreas/abortos ni peso fetal
   readonly canHavePregnancyData = computed(() => this.isFemale() && this.gestas() > 0);
-
-  // El trauma perineal solo aplica si hubo al menos un parto vaginal
   readonly canHavePerinealTrauma = computed(() => this.canHavePregnancyData() && this.partos() > 0);
 
   constructor() {
-    // Si el sexo cambia a masculino, se sanitizan los campos obstétricos
     effect(() => {
       if (!this.isFemale()) {
         this.gestas.set(0);
@@ -100,6 +145,13 @@ export class Stage1AnamnesisComponent {
     });
   }
 
+  toggleComorbidity(key: keyof AnamnesisComorbidities, checked: boolean): void {
+    this.comorbidities.update((current) => ({
+      ...current,
+      [key]: checked,
+    }));
+  }
+
   setHasSurgeries(val: boolean): void {
     this.hasSurgeries.set(val);
     if (!val) {
@@ -109,15 +161,25 @@ export class Stage1AnamnesisComponent {
 
   setSexualActivity(val: string): void {
     this.sexualActivity.set(val);
-    if (val === 'Sin pareja actual / Inactivo') {
+    if (!val || val === 'Sin pareja actual / Inactivo') {
       this.sexualPainEva.set(null);
-      this.dyspareuniaLocation.set('Sin dolor referido');
-      this.swabTest.set('No evaluado / Inactivo');
-    } else if (this.sexualPainEva() === null) {
-      this.sexualPainEva.set(0);
-      this.dyspareuniaLocation.set('Sin dolor referido');
+      this.dyspareuniaLocation.set('');
       this.swabTest.set('');
     }
+  }
+
+  setSexualPainEva(rawValue: string): void {
+    const trimmed = rawValue.trim();
+    if (trimmed === '') {
+      this.sexualPainEva.set(null);
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (Number.isNaN(parsed)) {
+      this.sexualPainEva.set(null);
+      return;
+    }
+    this.sexualPainEva.set(Math.max(0, Math.min(10, Math.round(parsed))));
   }
 
   setGestas(val: number | string): void {
@@ -163,10 +225,10 @@ export class Stage1AnamnesisComponent {
     this.traumaPerineal.set(val);
   }
 
-  // Cuestionario ICIQ-UI SF
-  readonly iciqFreq = signal<number>(2);
-  readonly iciqVol = signal<number>(2);
-  readonly iciqImpact = signal<number>(7);
+  // Card D: ICIQ-UI SF Questionnaire
+  readonly iciqFreq = signal<number>(0);
+  readonly iciqVol = signal<number>(0);
+  readonly iciqImpact = signal<number>(0);
 
   readonly iciqScore = computed(() => this.iciqFreq() + this.iciqVol() + this.iciqImpact());
 
@@ -202,8 +264,11 @@ export class Stage1AnamnesisComponent {
     };
   });
 
-  // Escala Bristol
-  readonly selectedBristol = signal<number>(2);
+  // Card E: Bristol Scale & Bowel Function
+  readonly selectedBristol = signal<number | null>(null);
+  readonly bowelFrequency = signal<string>('');
+  readonly bowelStraining = signal<string>('');
+  readonly bowelAnalIncontinence = signal<string>('');
 
   readonly bristolTypes: BristolItem[] = [
     {
@@ -264,37 +329,13 @@ export class Stage1AnamnesisComponent {
     },
   ];
 
-  // Diario Miccional de 3 Días
+  // Card G: 3-Day Voiding Diary
   readonly activeDiaryDay = signal<1 | 2 | 3>(1);
-
-  readonly diaryDays = signal<Record<number, DiaryEntry[]>>({
-    1: [
-      { time: '07:30', intakeVol: 300, intakeType: 'Café con leche', voidVol: 350, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
-      { time: '11:15', intakeVol: 500, intakeType: 'Agua', voidVol: 200, urgency: '1 (Leve)', leak: true, activity: 'Sí (Tos al dar clase)' },
-      { time: '15:45', intakeVol: 450, intakeType: 'Mate', voidVol: 250, urgency: '2 (Moderada)', leak: true, activity: 'Sí (Levantar bolsa pesada)' },
-      { time: '19:30', intakeVol: 700, intakeType: 'Agua', voidVol: 300, urgency: '1 (Leve)', leak: true, activity: 'Sí (Risa con amigos)' },
-      { time: '23:00', intakeVol: 0, intakeType: '', voidVol: 500, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
-    ],
-    2: [
-      { time: '08:00', intakeVol: 250, intakeType: 'Té con tostadas', voidVol: 300, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
-      { time: '12:30', intakeVol: 600, intakeType: 'Agua mineral', voidVol: 220, urgency: '1 (Leve)', leak: true, activity: 'Sí (Estornudo)' },
-      { time: '17:00', intakeVol: 400, intakeType: 'Infusión', voidVol: 280, urgency: '1 (Leve)', leak: false, activity: 'No' },
-      { time: '21:30', intakeVol: 500, intakeType: 'Agua', voidVol: 350, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
-    ],
-    3: [
-      { time: '07:45', intakeVol: 300, intakeType: 'Café solo', voidVol: 320, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
-      { time: '11:00', intakeVol: 450, intakeType: 'Agua', voidVol: 180, urgency: '2 (Moderada)', leak: true, activity: 'Sí (Subir escaleras)' },
-      { time: '16:15', intakeVol: 500, intakeType: 'Mate amargo', voidVol: 260, urgency: '1 (Leve)', leak: false, activity: 'No' },
-      { time: '20:45', intakeVol: 550, intakeType: 'Agua con limón', voidVol: 310, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
-      { time: '23:30', intakeVol: 0, intakeType: '', voidVol: 420, urgency: '0 (Sin urgencia)', leak: false, activity: 'No' },
-    ],
-  });
+  readonly diaryDays = signal<Record<number, DiaryEntry[]>>(createEmptyDiaryDays());
 
   readonly currentDayRows = computed(() => this.diaryDays()[this.activeDiaryDay()] || []);
-  // Alias retrocompatible para templates y tests
   readonly diaryRows = computed(() => this.currentDayRows());
 
-  // Totales del día activo
   readonly diaryTotals = computed(() => {
     const rows = this.currentDayRows();
     const totalIntake = rows.reduce((acc, r) => acc + (Number(r.intakeVol) || 0), 0);
@@ -303,7 +344,6 @@ export class Stage1AnamnesisComponent {
     return { totalIntake, totalVoid, totalLeaks };
   });
 
-  // Resumen global de los 3 días
   readonly globalDiarySummary = computed(() => {
     const days = this.diaryDays();
     let totalIntake = 0;
@@ -326,6 +366,9 @@ export class Stage1AnamnesisComponent {
       avgMicturitionsPerDay: +(totalMicturitions / 3).toFixed(1),
     };
   });
+
+  // Card H: Complementary Studies
+  readonly studiesConclusions = signal<string>('');
 
   selectBristol(type: number): void {
     this.selectedBristol.set(type);
@@ -417,22 +460,84 @@ export class Stage1AnamnesisComponent {
     this.nextStage.emit(2);
   }
 
-  getData(): Record<string, any> {
+  reset(): void {
+    this.comorbidities.set(createDefaultComorbidities());
+    this.medication.set('');
+    this.allergies.set('');
+    this.otherComorbidities.set('');
+    this.hasSurgeries.set(false);
+    this.surgeriesDetail.set('');
+
+    this.consentStatus.set('pending');
+    this.isConsentModalOpen.set(false);
+    this.consentFileUploaded.set(false);
+    this.consentSignedDate.set('');
+    this.consentModelVersion.set(DEFAULT_CONSENT_MODEL_VERSION);
+    this.authorizesIntracavitaryPalpation.set(false);
+    this.authorizesElectrotherapyBiofeedback.set(false);
+    this.authorizesMedicalPhotography.set(false);
+
+    this.obstetricPhase.set('no_aplica');
+    this.gestas.set(0);
+    this.partos.set(0);
+    this.cesareas.set(0);
+    this.abortos.set(0);
+    this.pesoFetalMax.set(null);
+    this.traumaPerineal.set('no_aplica');
+
+    this.gestationalAge.set('');
+    this.epiNoTraining.set('');
+    this.perinealMassage.set('');
+
+    this.postpartumTime.set('');
+    this.perinealOrCesareanScar.set('');
+    this.lactationHypoestrogenism.set('');
+
+    this.maleSurgicalIntervention.set('');
+    this.maleFoleyRemoval.set('');
+    this.malePadTest24h.set('');
+    this.maleNihCpsiScore.set('');
+
+    this.iciqFreq.set(0);
+    this.iciqVol.set(0);
+    this.iciqImpact.set(0);
+
+    this.selectedBristol.set(null);
+    this.bowelFrequency.set('');
+    this.bowelStraining.set('');
+    this.bowelAnalIncontinence.set('');
+
+    this.sexualActivity.set('');
+    this.sexualPainEva.set(null);
+    this.dyspareuniaLocation.set('');
+    this.swabTest.set('');
+
+    this.activeDiaryDay.set(1);
+    this.diaryDays.set(createEmptyDiaryDays());
+
+    this.studiesConclusions.set('');
+  }
+
+  getData(): AnamnesisFormData {
     return {
-      consentStatus: this.consentStatus(),
-      obstetricPhase: this.obstetricPhase(),
+      comorbidities: { ...this.comorbidities() },
+      medication: this.medication(),
+      allergies: this.allergies(),
       otherComorbidities: this.otherComorbidities(),
       surgeries: {
         hasSurgeries: this.hasSurgeries(),
         detail: this.surgeriesDetail(),
       },
-      sexualHistory: {
-        activity: this.sexualActivity(),
-        isActive: this.isSexualActive(),
-        painEva: this.sexualPainEva(),
-        dyspareuniaLocation: this.dyspareuniaLocation(),
-        swabTest: this.swabTest(),
+      consentStatus: this.consentStatus(),
+      consentFileUploaded: this.consentFileUploaded(),
+      consent: {
+        signedDate: this.consentSignedDate(),
+        modelVersion: this.consentModelVersion(),
+        authorizesIntracavitaryPalpation: this.authorizesIntracavitaryPalpation(),
+        authorizesElectrotherapyBiofeedback: this.authorizesElectrotherapyBiofeedback(),
+        authorizesMedicalPhotography: this.authorizesMedicalPhotography(),
       },
+      obstetricPhase: this.obstetricPhase(),
       obstetricHistory: this.isFemale()
         ? {
             gestas: this.gestas(),
@@ -441,6 +546,28 @@ export class Stage1AnamnesisComponent {
             abortos: this.canHavePregnancyData() ? this.abortos() : 0,
             pesoFetalMax: this.canHavePregnancyData() ? this.pesoFetalMax() : null,
             traumaPerineal: this.canHavePerinealTrauma() ? this.traumaPerineal() : 'no_aplica',
+          }
+        : null,
+      prepartumDetails: this.isFemale()
+        ? {
+            gestationalAge: this.gestationalAge(),
+            epiNoTraining: this.epiNoTraining(),
+            perinealMassage: this.perinealMassage(),
+          }
+        : null,
+      postpartumDetails: this.isFemale()
+        ? {
+            postpartumTime: this.postpartumTime(),
+            perinealOrCesareanScar: this.perinealOrCesareanScar(),
+            lactationHypoestrogenism: this.lactationHypoestrogenism(),
+          }
+        : null,
+      urologyMale: !this.isFemale()
+        ? {
+            surgicalIntervention: this.maleSurgicalIntervention(),
+            foleyRemoval: this.maleFoleyRemoval(),
+            padTest24h: this.malePadTest24h(),
+            nihCpsiScore: this.maleNihCpsiScore(),
           }
         : null,
       iciq: {
@@ -453,6 +580,18 @@ export class Stage1AnamnesisComponent {
       bristol: {
         selectedType: this.selectedBristol(),
       },
+      bowelFunction: {
+        frequency: this.bowelFrequency(),
+        straining: this.bowelStraining(),
+        analIncontinence: this.bowelAnalIncontinence(),
+      },
+      sexualHistory: {
+        activity: this.sexualActivity(),
+        isActive: this.isSexualActive(),
+        painEva: this.sexualPainEva(),
+        dyspareuniaLocation: this.dyspareuniaLocation(),
+        swabTest: this.swabTest(),
+      },
       diary: {
         days: this.diaryDays(),
         activeDay: this.activeDiaryDay(),
@@ -460,60 +599,225 @@ export class Stage1AnamnesisComponent {
         totals: this.diaryTotals(),
         globalSummary: this.globalDiarySummary(),
       },
+      complementaryStudies: {
+        conclusions: this.studiesConclusions(),
+      },
     };
   }
 
-  hydrateData(data: Record<string, any>): void {
+  hydrateData(data: Partial<AnamnesisFormData> | Record<string, any> | null | undefined): void {
+    this.reset();
     if (!data) return;
-    if (data['consentStatus']) this.consentStatus.set(data['consentStatus']);
-    if (data['obstetricPhase']) this.obstetricPhase.set(data['obstetricPhase']);
-    if (typeof data['otherComorbidities'] === 'string') {
-      this.otherComorbidities.set(data['otherComorbidities']);
+
+    const record = data as Record<string, any>;
+
+    const comorb = record['comorbidities'] as Partial<AnamnesisComorbidities> | undefined;
+    if (comorb && typeof comorb === 'object') {
+      const defaults = createDefaultComorbidities();
+      this.comorbidities.set({
+        diabetes: typeof comorb.diabetes === 'boolean' ? comorb.diabetes : defaults.diabetes,
+        hypothyroidism:
+          typeof comorb.hypothyroidism === 'boolean' ? comorb.hypothyroidism : defaults.hypothyroidism,
+        overweight: typeof comorb.overweight === 'boolean' ? comorb.overweight : defaults.overweight,
+        jointHypermobility:
+          typeof comorb.jointHypermobility === 'boolean'
+            ? comorb.jointHypermobility
+            : defaults.jointHypermobility,
+        fibromyalgia:
+          typeof comorb.fibromyalgia === 'boolean' ? comorb.fibromyalgia : defaults.fibromyalgia,
+        collagenopathy:
+          typeof comorb.collagenopathy === 'boolean' ? comorb.collagenopathy : defaults.collagenopathy,
+        respiratoryChronicCough:
+          typeof comorb.respiratoryChronicCough === 'boolean'
+            ? comorb.respiratoryChronicCough
+            : defaults.respiratoryChronicCough,
+        neurologicalDisease:
+          typeof comorb.neurologicalDisease === 'boolean'
+            ? comorb.neurologicalDisease
+            : defaults.neurologicalDisease,
+        lumbarPelvicPain:
+          typeof comorb.lumbarPelvicPain === 'boolean'
+            ? comorb.lumbarPelvicPain
+            : defaults.lumbarPelvicPain,
+      });
     }
-    if (data['surgeries']) {
-      if (typeof data['surgeries'].hasSurgeries === 'boolean') {
-        this.hasSurgeries.set(data['surgeries'].hasSurgeries);
+
+    if (typeof record['medication'] === 'string') {
+      this.medication.set(record['medication']);
+    }
+    if (typeof record['allergies'] === 'string') {
+      this.allergies.set(record['allergies']);
+    }
+    if (typeof record['otherComorbidities'] === 'string') {
+      this.otherComorbidities.set(record['otherComorbidities']);
+    }
+
+    const surgeries = record['surgeries'] as Record<string, any> | undefined;
+    if (surgeries && typeof surgeries === 'object') {
+      if (typeof surgeries['hasSurgeries'] === 'boolean') {
+        this.hasSurgeries.set(surgeries['hasSurgeries']);
       }
-      if (typeof data['surgeries'].detail === 'string') {
-        this.surgeriesDetail.set(data['surgeries'].detail);
+      if (typeof surgeries['detail'] === 'string') {
+        this.surgeriesDetail.set(surgeries['detail']);
       }
     }
-    if (data['sexualHistory']) {
-      const sh = data['sexualHistory'];
-      if (typeof sh.activity === 'string') this.sexualActivity.set(sh.activity);
-      if (typeof sh.painEva === 'number' || sh.painEva === null) this.sexualPainEva.set(sh.painEva);
-      if (typeof sh.dyspareuniaLocation === 'string') this.dyspareuniaLocation.set(sh.dyspareuniaLocation);
-      if (typeof sh.swabTest === 'string') this.swabTest.set(sh.swabTest);
+
+    if (
+      record['consentStatus'] === 'signed' ||
+      record['consentStatus'] === 'digital' ||
+      record['consentStatus'] === 'pending' ||
+      record['consentStatus'] === 'revoked'
+    ) {
+      this.consentStatus.set(record['consentStatus']);
     }
-    if (data['obstetricHistory']) {
-      const obs = data['obstetricHistory'];
-      if (typeof obs.gestas === 'number') this.gestas.set(obs.gestas);
-      if (typeof obs.partos === 'number') this.partos.set(obs.partos);
-      if (typeof obs.cesareas === 'number') this.cesareas.set(obs.cesareas);
-      if (typeof obs.abortos === 'number') this.abortos.set(obs.abortos);
-      if (obs.pesoFetalMax !== undefined) this.pesoFetalMax.set(obs.pesoFetalMax);
-      if (obs.traumaPerineal) this.traumaPerineal.set(obs.traumaPerineal);
+    if (typeof record['consentFileUploaded'] === 'boolean') {
+      this.consentFileUploaded.set(record['consentFileUploaded']);
     }
-    if (data['iciq']) {
-      if (typeof data['iciq'].freq === 'number') this.iciqFreq.set(data['iciq'].freq);
-      if (typeof data['iciq'].vol === 'number') this.iciqVol.set(data['iciq'].vol);
-      if (typeof data['iciq'].impact === 'number') this.iciqImpact.set(data['iciq'].impact);
-    }
-    if (data['bristol'] && typeof data['bristol'].selectedType === 'number') {
-      this.selectedBristol.set(data['bristol'].selectedType);
-    }
-    if (data['diary']) {
-      if (data['diary'].days && typeof data['diary'].days === 'object') {
-        this.diaryDays.set(data['diary'].days);
-      } else if (Array.isArray(data['diary'].entries)) {
-        this.diaryDays.update((prev) => ({
-          ...prev,
-          1: data['diary'].entries,
-        }));
+
+    const consent = record['consent'] as Record<string, any> | undefined;
+    if (consent && typeof consent === 'object') {
+      if (typeof consent['signedDate'] === 'string') {
+        this.consentSignedDate.set(consent['signedDate']);
       }
-      if (data['diary'].activeDay && [1, 2, 3].includes(data['diary'].activeDay)) {
-        this.activeDiaryDay.set(data['diary'].activeDay);
+      if (typeof consent['modelVersion'] === 'string' && consent['modelVersion'].trim()) {
+        this.consentModelVersion.set(consent['modelVersion']);
       }
+      if (typeof consent['authorizesIntracavitaryPalpation'] === 'boolean') {
+        this.authorizesIntracavitaryPalpation.set(consent['authorizesIntracavitaryPalpation']);
+      }
+      if (typeof consent['authorizesElectrotherapyBiofeedback'] === 'boolean') {
+        this.authorizesElectrotherapyBiofeedback.set(consent['authorizesElectrotherapyBiofeedback']);
+      }
+      if (typeof consent['authorizesMedicalPhotography'] === 'boolean') {
+        this.authorizesMedicalPhotography.set(consent['authorizesMedicalPhotography']);
+      }
+    }
+
+    if (
+      record['obstetricPhase'] === 'postparto' ||
+      record['obstetricPhase'] === 'preparto' ||
+      record['obstetricPhase'] === 'no_aplica'
+    ) {
+      this.obstetricPhase.set(record['obstetricPhase']);
+    }
+
+    const obs = record['obstetricHistory'] as Record<string, any> | undefined;
+    if (obs && typeof obs === 'object') {
+      if (typeof obs['gestas'] === 'number') this.gestas.set(obs['gestas']);
+      if (typeof obs['partos'] === 'number') this.partos.set(obs['partos']);
+      if (typeof obs['cesareas'] === 'number') this.cesareas.set(obs['cesareas']);
+      if (typeof obs['abortos'] === 'number') this.abortos.set(obs['abortos']);
+      if (obs['pesoFetalMax'] !== undefined) {
+        this.setPesoFetalMax(obs['pesoFetalMax']);
+      }
+      if (typeof obs['traumaPerineal'] === 'string') {
+        this.traumaPerineal.set(obs['traumaPerineal'] as PerinealTraumaType);
+      }
+    }
+
+    const prepartum = record['prepartumDetails'] as Record<string, any> | undefined;
+    if (prepartum && typeof prepartum === 'object') {
+      if (typeof prepartum['gestationalAge'] === 'string') {
+        this.gestationalAge.set(prepartum['gestationalAge']);
+      }
+      if (typeof prepartum['epiNoTraining'] === 'string') {
+        this.epiNoTraining.set(prepartum['epiNoTraining']);
+      }
+      if (typeof prepartum['perinealMassage'] === 'string') {
+        this.perinealMassage.set(prepartum['perinealMassage']);
+      }
+    }
+
+    const postpartum = record['postpartumDetails'] as Record<string, any> | undefined;
+    if (postpartum && typeof postpartum === 'object') {
+      if (typeof postpartum['postpartumTime'] === 'string') {
+        this.postpartumTime.set(postpartum['postpartumTime']);
+      }
+      if (typeof postpartum['perinealOrCesareanScar'] === 'string') {
+        this.perinealOrCesareanScar.set(postpartum['perinealOrCesareanScar']);
+      }
+      if (typeof postpartum['lactationHypoestrogenism'] === 'string') {
+        this.lactationHypoestrogenism.set(postpartum['lactationHypoestrogenism']);
+      }
+    }
+
+    const urology = record['urologyMale'] as Record<string, any> | undefined;
+    if (urology && typeof urology === 'object') {
+      if (typeof urology['surgicalIntervention'] === 'string') {
+        this.maleSurgicalIntervention.set(urology['surgicalIntervention']);
+      }
+      if (typeof urology['foleyRemoval'] === 'string') {
+        this.maleFoleyRemoval.set(urology['foleyRemoval']);
+      }
+      if (typeof urology['padTest24h'] === 'string') {
+        this.malePadTest24h.set(urology['padTest24h']);
+      }
+      if (typeof urology['nihCpsiScore'] === 'string') {
+        this.maleNihCpsiScore.set(urology['nihCpsiScore']);
+      }
+    }
+
+    const iciq = record['iciq'] as Record<string, any> | undefined;
+    if (iciq && typeof iciq === 'object') {
+      if (typeof iciq['freq'] === 'number') this.iciqFreq.set(iciq['freq']);
+      if (typeof iciq['vol'] === 'number') this.iciqVol.set(iciq['vol']);
+      if (typeof iciq['impact'] === 'number') this.iciqImpact.set(iciq['impact']);
+    }
+
+    const bristol = record['bristol'] as Record<string, any> | undefined;
+    if (bristol && typeof bristol === 'object') {
+      if (typeof bristol['selectedType'] === 'number' || bristol['selectedType'] === null) {
+        this.selectedBristol.set(bristol['selectedType']);
+      }
+    }
+
+    const bowel = record['bowelFunction'] as Record<string, any> | undefined;
+    if (bowel && typeof bowel === 'object') {
+      if (typeof bowel['frequency'] === 'string') this.bowelFrequency.set(bowel['frequency']);
+      if (typeof bowel['straining'] === 'string') this.bowelStraining.set(bowel['straining']);
+      if (typeof bowel['analIncontinence'] === 'string') {
+        this.bowelAnalIncontinence.set(bowel['analIncontinence']);
+      }
+    }
+
+    const sh = record['sexualHistory'] as Record<string, any> | undefined;
+    if (sh && typeof sh === 'object') {
+      if (typeof sh['activity'] === 'string') this.sexualActivity.set(sh['activity']);
+      if (typeof sh['painEva'] === 'number' && !Number.isNaN(sh['painEva'])) {
+        this.sexualPainEva.set(sh['painEva']);
+      } else if (sh['painEva'] === null) {
+        this.sexualPainEva.set(null);
+      }
+      if (typeof sh['dyspareuniaLocation'] === 'string') {
+        this.dyspareuniaLocation.set(sh['dyspareuniaLocation']);
+      }
+      if (typeof sh['swabTest'] === 'string') this.swabTest.set(sh['swabTest']);
+    }
+
+    const diary = record['diary'] as Record<string, any> | undefined;
+    if (diary && typeof diary === 'object') {
+      const days = diary['days'] as Record<number, DiaryEntry[]> | undefined;
+      if (days && typeof days === 'object') {
+        this.diaryDays.set({
+          1: Array.isArray(days[1]) ? days[1] : [],
+          2: Array.isArray(days[2]) ? days[2] : [],
+          3: Array.isArray(days[3]) ? days[3] : [],
+        });
+      } else if (Array.isArray(diary['entries'])) {
+        this.diaryDays.set({
+          1: diary['entries'],
+          2: [],
+          3: [],
+        });
+      }
+      if (diary['activeDay'] === 1 || diary['activeDay'] === 2 || diary['activeDay'] === 3) {
+        this.activeDiaryDay.set(diary['activeDay']);
+      }
+    }
+
+    const studies = record['complementaryStudies'] as Record<string, any> | undefined;
+    if (studies && typeof studies === 'object' && typeof studies['conclusions'] === 'string') {
+      this.studiesConclusions.set(studies['conclusions']);
     }
   }
 }
