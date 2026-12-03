@@ -212,6 +212,19 @@ export interface EvolutionFormData {
   [key: string]: any;
 }
 
+export type ClosureOutcomeType = 'treatment_completed' | 'abandoned' | 'other' | '';
+
+export interface ClosureFormData {
+  outcome: ClosureOutcomeType;
+  descriptions: {
+    treatment_completed: string;
+    abandoned: string;
+    other: string;
+  };
+  activeDescription: string;
+  closedAt: string;
+}
+
 export interface StickyBarEncounterData {
   consultDate: string;
   consultReason: string;
@@ -225,6 +238,7 @@ export interface EncounterFormData {
   physical_exam?: PhysicalExamFormData;
   treatment_plan?: TreatmentPlanFormData;
   evolution?: EvolutionFormData;
+  closure?: ClosureFormData;
   dynamic_fields?: Record<string, any>;
   consultDate?: string;
   consultReason?: string;
