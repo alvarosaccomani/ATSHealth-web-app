@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, model } from '@angular/core';
+import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -34,6 +34,9 @@ export class DynamicFormComponent {
    * @description Modo de presentación: 'edit' para atención clínica, 'readonly' para reporte o consulta firmada.
    */
   readonly mode = input<'edit' | 'readonly'>('edit');
+
+  // 3D Anatomical Viewer temporarily disabled
+  readonly show3dViewer = signal<boolean>(false);
 
   readonly sectionsToRender = computed<DynamicSectionSchema[]>(() => {
     const singleSection = this.section();

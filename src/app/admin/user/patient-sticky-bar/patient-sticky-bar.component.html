@@ -188,8 +188,9 @@
               <!-- Guardar / Actualizar Consulta -->
               <button 
                 type="button" 
+                [disabled]="isLocked() || isSaving()"
                 (click)="saveRecord()" 
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 shadow-xs shadow-brand-500/20 transition-all cursor-pointer">
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 shadow-xs shadow-brand-500/20 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
                 <i class="fa-solid fa-cloud-arrow-up text-[11px]"></i>
                 <span class="hidden sm:inline">{{ hasActiveSession() ? 'Actualizar Consulta' : 'Guardar Consulta' }}</span>
               </button>
@@ -198,9 +199,10 @@
                 <!-- Botón Firmar -->
                 <button
                   type="button"
+                  [disabled]="isLocked() || isSaving()"
                   (click)="signRecord()"
                   title="Firmar y bloquear consulta definitivamente"
-                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/80 border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer shadow-2xs">
+                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/80 border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed">
                   <i class="fa-solid fa-signature text-[11px]"></i>
                   <span class="hidden sm:inline">Firmar</span>
                 </button>
@@ -398,8 +400,9 @@
                 } @else {
                   <button 
                     type="button" 
+                    [disabled]="isLocked() || isSaving()"
                     (click)="saveRecord()" 
-                    class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 shadow-xs shadow-brand-500/20 transition-all cursor-pointer">
+                    class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 shadow-xs shadow-brand-500/20 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
                     <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
                     <span>{{ hasActiveSession() ? 'Actualizar Consulta' : 'Guardar Consulta' }}</span>
                   </button>
@@ -407,9 +410,10 @@
                   @if (hasActiveSession()) {
                     <button
                       type="button"
+                      [disabled]="isLocked() || isSaving()"
                       (click)="signRecord()"
                       title="Firmar y bloquear consulta definitivamente"
-                      class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/80 border border-emerald-200 dark:border-emerald-800 shadow-2xs transition-all cursor-pointer">
+                      class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/80 border border-emerald-200 dark:border-emerald-800 shadow-2xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
                       <i class="fa-solid fa-signature text-xs"></i>
                       <span>Firmar y Cerrar</span>
                     </button>

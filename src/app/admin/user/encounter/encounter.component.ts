@@ -1,7 +1,7 @@
 import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, Subscription } from 'rxjs';
-import { debounceTime, filter } from 'rxjs/operators';
+import { Subject, Subscription, timer } from 'rxjs';
+import { filter, switchMap, takeUntil } from 'rxjs/operators';
 import { BiologicalSex, PatientStickyBarComponent } from '../patient-sticky-bar/patient-sticky-bar.component';
 import { StageBarComponent, StageItem } from '../stage-bar/stage-bar.component';
 import { Stage1AnamnesisComponent } from '../stages/stage-1-anamnesis/stage-1-anamnesis.component';
@@ -75,8 +75,13 @@ export class EncounterComponent implements OnInit, OnDestroy {
   private readonly toast = inject(ToastService);
 
   private readonly autosaveTrigger$ = new Subject<void>();
+  private readonly cancelAutosave$ = new Subject<void>();
+  private readonly destroy$ = new Subject<void>();
   private autosaveSub: Subscription | null = null;
   private preSignSub: Subscription | null = null;
+  private routeParamSub: Subscription | null = null;
+  private loadPatientSub: Subscription | null = null;
+  private loadHistorySub: Subscription | null = null;
   private loadedPatientUuid: string | null = null;
   private cachedStaticStages: StaticStagesSnapshot | null = null;
   private staticRemountTimer: ReturnType<typeof setTimeout> | null = null;
@@ -269,10 +274,15 @@ export class EncounterComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // Configuración del flujo de autoguardado con debounce de 3 segundos
+    // Configuración del flujo de autoguardado con debounce cancelable de 3 segundos
     this.autosaveSub = this.autosaveTrigger$
       .pipe(
-        debounceTime(3000),
+        switchMap(() =>
+          timer(3000).pipe(
+            takeUntil(this.cancelAutosave$),
+            takeUntil(this.destroy$)
+          )
+        ),
         filter(() => !this.isLocked() && !this.isSaving())
       )
       .subscribe(() => {
@@ -284,7 +294,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
       this.saveConsultation(true);
     });
 
-    this.route.paramMap.subscribe((params) => {
+    this.routeParamSub = this.route.paramMap.subscribe((params) => {
       const pat_uuid = params.get('pat_uuid');
       if (pat_uuid) {
         this.preparePatientContext(pat_uuid);
@@ -309,8 +319,15 @@ export class EncounterComponent implements OnInit, OnDestroy {
       clearTimeout(this.staticRemountTimer);
       this.staticRemountTimer = null;
     }
+    this.cancelAutosave$.next();
+    this.cancelAutosave$.complete();
+    this.destroy$.next();
+    this.destroy$.complete();
     this.autosaveSub?.unsubscribe();
     this.preSignSub?.unsubscribe();
+    this.routeParamSub?.unsubscribe();
+    this.loadPatientSub?.unsubscribe();
+    this.loadHistorySub?.unsubscribe();
   }
 
   @HostListener('input')
@@ -370,18 +387,21 @@ export class EncounterComponent implements OnInit, OnDestroy {
   }
 
   private preparePatientContext(pat_uuid: string): void {
+    this.cancelAutosave$.next();
     const activeEnc = this.encountersService.activeEncounter();
+    const activePat = this.patientsService.activePatient();
     const patientChanged =
       (this.loadedPatientUuid !== null && this.loadedPatientUuid !== pat_uuid) ||
-      (!!activeEnc && activeEnc.pat_uuid !== pat_uuid);
+      (!!activeEnc && activeEnc.pat_uuid !== pat_uuid) ||
+      (!!activePat && activePat.pat_uuid !== pat_uuid);
 
     if (patientChanged) {
-      if (this.staticRemountTimer) {
-        clearTimeout(this.staticRemountTimer);
-        this.staticRemountTimer = null;
-      }
-      this.dynamicData.set({});
-      this.cachedStaticStages = null;
+      this.loadPatientSub?.unsubscribe();
+      this.loadPatientSub = null;
+      this.loadHistorySub?.unsubscribe();
+      this.loadHistorySub = null;
+      this.resetStaticStages();
+      this.stickyBar()?.hydrateEncounter(null);
       this.pendingTemplateUuid.set(null);
       if (activeEnc && activeEnc.pat_uuid !== pat_uuid) {
         this.encountersService.clearActiveEncounter();
@@ -458,6 +478,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
   }
 
   private loadPatient(pat_uuid: string): void {
+    this.loadPatientSub?.unsubscribe();
+    this.loadPatientSub = null;
+
     const current = this.patientsService.activePatient();
     if (current && current.pat_uuid === pat_uuid) {
       this.loadPatientHistory(pat_uuid);
@@ -465,8 +488,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
     }
 
     this.isLoading.set(true);
-    this.patientsService.getPatientById(pat_uuid).subscribe({
+    this.loadPatientSub = this.patientsService.getPatientById(pat_uuid).subscribe({
       next: (res) => {
+        if (this.loadedPatientUuid !== pat_uuid) return;
         this.isLoading.set(false);
         const patient = res?.data;
         if (patient) {
@@ -485,6 +509,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
         }
       },
       error: () => {
+        if (this.loadedPatientUuid !== pat_uuid) return;
         this.isLoading.set(false);
         this.toast.error('Error al recuperar los datos del paciente.');
         this.router.navigate(['/admin/user/patients']);
@@ -500,10 +525,14 @@ export class EncounterComponent implements OnInit, OnDestroy {
     const activeCmp = this.companyContext.activeCompany();
     if (!activeCmp?.cmp_uuid || !pat_uuid) return;
 
+    this.loadHistorySub?.unsubscribe();
+    this.loadHistorySub = null;
+
     const shouldHydrate = options.hydrate !== false;
 
-    this.encountersService.getEncountersByPatient(pat_uuid, activeCmp.cmp_uuid).subscribe({
+    this.loadHistorySub = this.encountersService.getEncountersByPatient(pat_uuid, activeCmp.cmp_uuid).subscribe({
       next: (res) => {
+        if (this.loadedPatientUuid !== pat_uuid) return;
         const history = res?.data || [];
         let active = this.encountersService.activeEncounter();
 
@@ -540,6 +569,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
   }
 
   loadEncounter(encounter: EncounterInterface | null): void {
+    this.cancelAutosave$.next();
     if (!encounter) {
       this.pendingTemplateUuid.set(null);
       this.encountersService.clearActiveEncounter();
@@ -625,11 +655,13 @@ export class EncounterComponent implements OnInit, OnDestroy {
     const activeEnc = this.encountersService.activeEncounter();
     const existingFormData = activeEnc?.encounter_data?.encd_formdata || {};
     const sticky = this.stickyBar()?.getData();
-    const s1 = this.stage1()?.getData();
-    const s2 = this.stage2()?.getData();
-    const s3 = this.stage3()?.getData();
-    const s4 = this.stage4()?.getData();
-    const mountedTreatments = this.stage3()?.getTreatmentsPayload();
+    const s1 = this.stage1()?.getData() ?? this.cachedStaticStages?.anamnesis;
+    const s2 = this.stage2()?.getData() ?? this.cachedStaticStages?.physical_exam;
+    const s3 = this.stage3()?.getData() ?? this.cachedStaticStages?.treatment_plan;
+    const s4 = this.stage4()?.getData() ?? this.cachedStaticStages?.evolution;
+    const mountedTreatments = this.stage3()
+      ? this.stage3()!.getTreatmentsPayload()
+      : this.cachedStaticStages?.treatments;
 
     const rawFormData: EncounterFormData = {
       ...existingFormData,
@@ -668,6 +700,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
   }
 
   saveConsultation(isCompleted: boolean = false, isSilent: boolean = false): void {
+    if (this.isSaving()) return;
+    this.cancelAutosave$.next();
+
     const activeCmp = this.companyContext.activeCompany();
     const activePat = this.patientsService.activePatient();
     const currentUser = this.authService.currentUser();
@@ -696,11 +731,13 @@ export class EncounterComponent implements OnInit, OnDestroy {
     }
 
     const sticky = this.stickyBar()?.getData();
-    const s1 = this.stage1()?.getData();
-    const s2 = this.stage2()?.getData();
-    const s3 = this.stage3()?.getData();
-    const s4 = this.stage4()?.getData();
-    const mountedTreatments = this.stage3() ? this.stage3()!.getTreatmentsPayload() : undefined;
+    const s1 = this.stage1()?.getData() ?? this.cachedStaticStages?.anamnesis;
+    const s2 = this.stage2()?.getData() ?? this.cachedStaticStages?.physical_exam;
+    const s3 = this.stage3()?.getData() ?? this.cachedStaticStages?.treatment_plan;
+    const s4 = this.stage4()?.getData() ?? this.cachedStaticStages?.evolution;
+    const mountedTreatments = this.stage3()
+      ? this.stage3()!.getTreatmentsPayload()
+      : this.cachedStaticStages?.treatments;
 
     const formData: EncounterFormData = {
       dynamic_fields: this.dynamicData(),
@@ -771,6 +808,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
 
       this.encountersService.updateEncounter(activeEnc.enc_uuid, activeCmp.cmp_uuid, updatePayload).subscribe({
         next: (res) => {
+          if (this.loadedPatientUuid !== activePat.pat_uuid) return;
           if (res?.data) {
             this.encountersService.selectEncounter(res.data);
           } else if (isCompleted) {
@@ -846,6 +884,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
 
     this.encountersService.saveEncounter(payload).subscribe({
       next: (res) => {
+        if (this.loadedPatientUuid !== activePat.pat_uuid) return;
         if (res?.data) {
           this.encountersService.selectEncounter(res.data);
         }
@@ -891,11 +930,14 @@ export class EncounterComponent implements OnInit, OnDestroy {
     }
 
     const sticky = this.stickyBar()?.getData();
-    const s1 = this.stage1()?.getData();
-    const s2 = this.stage2()?.getData();
-    const s3 = this.stage3()?.getData();
-    const s4 = this.stage4()?.getData();
-    const treatments = this.stage3()?.getTreatmentsPayload() || [];
+    const s1 = this.stage1()?.getData() ?? this.cachedStaticStages?.anamnesis;
+    const s2 = this.stage2()?.getData() ?? this.cachedStaticStages?.physical_exam;
+    const s3 = this.stage3()?.getData() ?? this.cachedStaticStages?.treatment_plan;
+    const s4 = this.stage4()?.getData() ?? this.cachedStaticStages?.evolution;
+    const treatments =
+      (this.stage3() ? this.stage3()!.getTreatmentsPayload() : this.cachedStaticStages?.treatments) ??
+      activeEnc.treatments ??
+      [];
 
     const activePat = this.patientsService.activePatient();
     const currentUser = this.authService.currentUser();
@@ -911,7 +953,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
       s3Data: s3,
       s4Data: s4,
       dynamicData: this.dynamicData(),
-      isDynamicEngine: this.renderEngineMode() === 'dynamic',
+      isDynamicEngine: !this.shouldUseStaticPelviStages(),
     });
 
     this.preSignAuditService.openPreSignModal();

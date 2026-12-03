@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, model } from '@angular/core';
+import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DynamicFieldOption, DynamicFieldSchema } from '@interfaces/dynamic-form';
@@ -64,6 +64,9 @@ export class DynamicFieldComponent {
     { type: 6, emoji: '🥣', title: 'Tipo 6', desc: 'Fragmentos pastosos deshechos', badge: 'Diarrea Ligera', badgeClass: 'text-amber-600 dark:text-amber-400' },
     { type: 7, emoji: '🌊', title: 'Tipo 7', desc: 'Totalmente líquida sin sólidos', badge: 'Diarrea Severa', badgeClass: 'text-rose-600 dark:text-rose-400' },
   ];
+
+  // 3D Anatomical Viewer temporarily disabled
+  readonly show3dViewer = signal<boolean>(false);
 
   readonly pelvic3dConfig: SpecialtyAnatomyConfig = {
     specialtyCode: 'PELVIC_FLOOR',

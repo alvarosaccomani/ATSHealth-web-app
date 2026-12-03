@@ -1,5 +1,6 @@
 <div class="space-y-6">
   @for (sec of sectionsToRender(); track sec.id) {
+    @if (sec.type !== 'anatomy_3d_viewer' || show3dViewer()) {
     <div [class]="'rounded-2xl bg-white dark:bg-darkBg-800 border shadow-xs overflow-hidden transition-all ' + getSectionTheme(sec).container">
       
       <!-- Encabezado Tematizado de la Sección -->
@@ -219,7 +220,7 @@
       }
 
       <!-- CASO B: VISOR 3D ANATÓMICO (Visor 3D Perineal / Muscular) -->
-      @else if (sec.type === 'anatomy_3d_viewer') {
+      @else if (sec.type === 'anatomy_3d_viewer' && show3dViewer()) {
         <div class="p-5">
           <app-clinical-3d-viewer
             [config]="getSection3dConfig(sec)"
@@ -385,5 +386,6 @@
       }
 
     </div>
+    }
   }
 </div>

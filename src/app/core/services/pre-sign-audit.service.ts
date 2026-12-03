@@ -79,9 +79,34 @@ export class PreSignAuditService {
     });
 
     // Plan de Tratamiento o Conducta Terapéutica
+    const hasNonEmptyText = (val: unknown): boolean =>
+      typeof val === 'string' && val.trim().length > 0;
     const hasTreatments = Array.isArray(ctx.treatments) && ctx.treatments.length > 0;
-    const hasStage3Objectives = !!(ctx.s3Data?.['therapeuticGoal'] || ctx.s3Data?.['homeIndications']);
-    const hasPlan = hasTreatments || hasStage3Objectives;
+    const hasStage3Notes =
+      hasNonEmptyText(ctx.s3Data?.['currentSession']?.workedInSession) ||
+      hasNonEmptyText(ctx.s3Data?.['currentSession']?.nextSessionPlan) ||
+      hasNonEmptyText(ctx.s3Data?.['workedInSession']) ||
+      hasNonEmptyText(ctx.s3Data?.['nextSessionPlan']) ||
+      hasNonEmptyText(ctx.s3Data?.['therapeuticGoal']) ||
+      hasNonEmptyText(ctx.s3Data?.['homeIndications']);
+    const modalities = ctx.s3Data?.['modalities'];
+    const hasActiveModalities = !!(
+      modalities &&
+      typeof modalities === 'object' &&
+      Object.values(modalities).some((mod: any) => mod?.active === true)
+    );
+    const hasDynamicPlan =
+      ctx.s3Data === undefined &&
+      ctx.isDynamicEngine === true &&
+      !!ctx.dynamicData &&
+      Object.values(ctx.dynamicData).some((val) => {
+        if (typeof val === 'string') return val.trim().length > 0;
+        if (typeof val === 'number') return !Number.isNaN(val);
+        if (typeof val === 'boolean') return val === true;
+        if (Array.isArray(val)) return val.length > 0;
+        return val !== null && val !== undefined && typeof val === 'object' && Object.keys(val).length > 0;
+      });
+    const hasPlan = hasTreatments || hasStage3Notes || hasActiveModalities || hasDynamicPlan;
     items.push({
       id: 'treatment_plan',
       label: 'Conducta terapéutica o plan de tratamiento',
@@ -91,7 +116,9 @@ export class PreSignAuditService {
       message: hasPlan
         ? hasTreatments
           ? `${ctx.treatments?.length} modalidad(es) o prescripción(es) registrada(s)`
-          : 'Objetivos terapéuticos documentados'
+          : hasDynamicPlan
+          ? 'Plan terapéutico documentado en plantilla dinámica'
+          : 'Conducta terapéutica o bitácora de sesión documentada'
         : 'No se definió ninguna indicación, prescripción o conducta terapéutica para esta sesión.',
       isBlocking: !hasPlan,
     });
@@ -128,8 +155,14 @@ export class PreSignAuditService {
     });
 
     // Evolución SOAP / Cierre de Sesión
-    const soapPlan = ctx.s4Data?.['soap']?.plan || ctx.s4Data?.['soap']?.assessment;
-    const hasSoap = !!(soapPlan && String(soapPlan).trim().length > 0);
+    const soap = ctx.s4Data?.['soap'];
+    const hasSoap = [
+      soap?.plan,
+      soap?.analysis,
+      soap?.assessment,
+      soap?.subjective,
+      soap?.objective,
+    ].some((field) => hasNonEmptyText(field));
     items.push({
       id: 'evolution_soap',
       label: 'Evolución clínica o nota SOAP',

@@ -59,6 +59,7 @@ export class PatientStickyBarComponent {
 
   readonly isSessionDropdownOpen = signal<boolean>(false);
   readonly isLocked = computed(() => this.encountersService.activeEncounter()?.enc_status === 'SIGNED_LOCKED');
+  readonly isSaving = this.encountersService.isSaving;
   readonly hasActiveSession = computed(() => !!this.encountersService.activeEncounter()?.enc_uuid);
   readonly activeTemplateName = computed(() => this.templatesService.activeTemplate()?.tpl_name || 'Evaluación Piso Pélvico');
   readonly activeTemplateVersion = computed(() => this.templatesService.activeTemplate()?.tpl_version || '1.0.0');
@@ -282,13 +283,13 @@ export class PatientStickyBarComponent {
   }
 
   saveRecord(): void {
-    if (this.isLocked()) return;
+    if (this.isLocked() || this.isSaving()) return;
     this.setSavedStatus('Guardando...', 'saving');
     this.onSave.emit();
   }
 
   signRecord(): void {
-    if (this.isLocked()) return;
+    if (this.isLocked() || this.isSaving()) return;
     this.onSign.emit();
   }
 

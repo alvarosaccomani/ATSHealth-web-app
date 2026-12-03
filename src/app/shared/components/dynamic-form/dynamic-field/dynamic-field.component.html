@@ -1,4 +1,4 @@
-@if (isVisible()) {
+@if (isVisible() && (field().type !== 'pelvis_3d_viewer' || show3dViewer())) {
   <div [class]="colSpanClass()" class="space-y-1.5 text-xs">
     
     <!-- MODO LECTURA / INFORME / REPORTE CLÍNICO -->
@@ -258,7 +258,7 @@
       }
 
       <!-- VISOR 3D DE PELVIS -->
-      @else if (field().type === 'pelvis_3d_viewer') {
+      @else if (field().type === 'pelvis_3d_viewer' && show3dViewer()) {
         <div class="h-[420px] w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-900 mt-1">
           <app-clinical-3d-viewer
             [config]="pelvic3dConfig"

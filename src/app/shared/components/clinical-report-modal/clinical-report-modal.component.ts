@@ -24,6 +24,39 @@ export class ClinicalReportModalComponent implements OnDestroy {
     return schema?.stages ? schema : null;
   });
 
+  readonly hasCalculatedScores = computed<boolean>(() => {
+    const scores = this.report()?.calculatedScores;
+    if (!scores) return false;
+    return (
+      (scores['iciq_score'] !== null && scores['iciq_score'] !== undefined) ||
+      (scores['oxford_grade'] !== null && scores['oxford_grade'] !== undefined) ||
+      (scores['perfect_power'] !== null && scores['perfect_power'] !== undefined) ||
+      (scores['bristol_type'] !== null && scores['bristol_type'] !== undefined) ||
+      Boolean(scores['popq_stage']) ||
+      Boolean(scores['caufriez_test']) ||
+      (scores['avg_void_24h'] !== null && scores['avg_void_24h'] !== undefined) ||
+      (scores['pgi_improvement'] !== null &&
+        scores['pgi_improvement'] !== undefined &&
+        scores['pgi_improvement'] !== '')
+    );
+  });
+
+  getIciqSeverityLabel(): string {
+    const severity = this.report()?.calculatedScores?.['iciq_severity'];
+    if (typeof severity === 'string' && severity.trim().length > 0) {
+      return severity;
+    }
+    if (
+      severity &&
+      typeof severity === 'object' &&
+      typeof severity.label === 'string' &&
+      severity.label.trim().length > 0
+    ) {
+      return severity.label;
+    }
+    return 'Score Total';
+  }
+
   constructor() {
     effect(() => {
       const open = this.isOpen();

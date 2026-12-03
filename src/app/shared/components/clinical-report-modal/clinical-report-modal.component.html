@@ -178,7 +178,7 @@
           }
 
           <!-- 4. Scores Validados Destacados (Si Aplica) -->
-          @if (report()?.calculatedScores?.['iciq_score'] !== undefined || report()?.calculatedScores?.['oxford_grade'] !== undefined || report()?.calculatedScores?.['bristol_type'] !== undefined || report()?.calculatedScores?.['popq_stage'] || report()?.calculatedScores?.['caufriez_test'] || report()?.calculatedScores?.['avg_void_24h'] !== undefined) {
+          @if (hasCalculatedScores()) {
             <div class="space-y-2">
               <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider print:text-black flex items-center gap-1.5">
                 <i class="fa-solid fa-chart-simple text-brand-600 dark:text-brand-400 print:text-black text-xs"></i>
@@ -193,7 +193,7 @@
                       {{ report()?.calculatedScores?.['iciq_score'] }} / 21
                     </span>
                     <p class="text-[10px] text-blue-700 dark:text-blue-300 mt-0.5">
-                      {{ report()?.calculatedScores?.['iciq_severity']?.label || 'Score Total' }}
+                      {{ getIciqSeverityLabel() }}
                     </p>
                   </div>
                 }
@@ -270,7 +270,7 @@
                   </div>
                 }
 
-                @if (report()?.calculatedScores?.['pgi_improvement']) {
+                @if (report()?.calculatedScores?.['pgi_improvement'] !== undefined && report()?.calculatedScores?.['pgi_improvement'] !== null && report()?.calculatedScores?.['pgi_improvement'] !== '') {
                   <div class="p-2.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-900">
                     <span class="text-[10px] font-bold text-indigo-700 dark:text-indigo-300 block">Escala PGI-I</span>
                     <span class="text-xs font-black text-indigo-900 dark:text-indigo-100 block truncate" [title]="report()?.calculatedScores?.['pgi_improvement']">
@@ -414,7 +414,7 @@
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100 dark:divide-darkBg-700">
-                    @for (tr of report()?.treatments; track tr.name) {
+                    @for (tr of report()?.treatments; track (tr.name || '') + '-' + $index) {
                       <tr>
                         <td class="py-2 px-3 font-bold">{{ tr.name }}</td>
                         <td class="py-2 px-3 font-mono text-[11px]">{{ tr.dosageParameters }}</td>

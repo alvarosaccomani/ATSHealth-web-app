@@ -37,7 +37,8 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
   readonly restingTone = signal<string>('');
   readonly triggerPoints = signal<string>('');
 
-  // 3D Anatomical Viewer Configuration
+  // 3D Anatomical Viewer Configuration (temporarily disabled)
+  readonly showPelvic3dViewer = signal<boolean>(false);
   readonly pelvic3dConfig: SpecialtyAnatomyConfig = {
     specialtyCode: 'PELVIC_FLOOR',
     modelUrl: '/assets/models/body_human.glb',
