@@ -1,5 +1,10 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { SessionComparisonService } from '@services/session-comparison.service';
+import {
+  EncounterStageContract,
+  EncounterTreatmentPayloadItem,
+  TreatmentPlanFormData,
+} from '@interfaces/encounter';
 
 export interface CustomTreatment {
   id: string;
@@ -13,13 +18,19 @@ export interface CustomTreatment {
   homeCare: string;
 }
 
+export type CustomTreatmentField = Exclude<keyof CustomTreatment, 'id'>;
+
 export interface SessionLogEntry {
   id: string;
   sessionNumber: number;
   date: string;
-  workedInSession: string; // Lo trabajado en la sesión
-  nextSessionPlan: string; // Lo próximo a trabajar
-  patientTolerance: string; // Tolerancia / evolución observada
+  workedInSession: string;
+  nextSessionPlan: string;
+  patientTolerance: string;
+}
+
+function getTodayIsoDate(): string {
+  return new Date().toISOString().substring(0, 10);
 }
 
 @Component({
@@ -28,7 +39,7 @@ export interface SessionLogEntry {
   templateUrl: './stage-3-treatment-plan.component.html',
   styleUrl: './stage-3-treatment-plan.component.scss',
 })
-export class Stage3TreatmentPlanComponent {
+export class Stage3TreatmentPlanComponent implements EncounterStageContract<TreatmentPlanFormData> {
   readonly isReadonly = input<boolean>(false);
   readonly sessionComparisonService = inject(SessionComparisonService);
   readonly prevStage = output<number>();
@@ -43,72 +54,75 @@ export class Stage3TreatmentPlanComponent {
     }
   }
 
-  // Selector de vista: 'all' | 'standard' | 'custom'
+  // View selector: 'all' | 'standard' | 'custom'
   readonly treatmentView = signal<'all' | 'standard' | 'custom'>('all');
 
-  // Bitácora de Sesión: Lo trabajado hoy y lo próximo a trabajar
+  // Session Log
   readonly currentSessionNumber = signal<number>(1);
-  readonly currentSessionDate = signal<string>(new Date().toISOString().substring(0, 10));
-  readonly workedInSession = signal<string>(
-    'Terapia manual intracavitaria desensibilizante en cicatriz de episiotomía (puntos gatillo en puborrectal izquierdo). Biofeedback EMG manométrico 15 min enfocado en relajación post-contracción. Ejercicios abdominodiafragmáticos en decúbito supino.'
-  );
-  readonly nextSessionPlan = signal<string>(
-    'Progresar ejercicios de Kegel y sinergia diafragmática a posición de sedestación. Iniciar prueba de electroestimulación intracavitaria a 35Hz para fortalecimiento de fibras tipo I. Reevaluar diario miccional.'
-  );
-  readonly patientTolerance = signal<string>('Buena tolerancia, dolor en cicatriz disminuyó de EVA 5 a 2.');
+  readonly currentSessionDate = signal<string>(getTodayIsoDate());
+  readonly workedInSession = signal<string>('');
+  readonly nextSessionPlan = signal<string>('');
+  readonly patientTolerance = signal<string>('');
+  readonly sessionLogs = signal<SessionLogEntry[]>([]);
 
-  // Historial de sesiones registradas
-  readonly sessionLogs = signal<SessionLogEntry[]>([
-    {
-      id: 'sess-1',
-      sessionNumber: 1,
-      date: new Date().toISOString().substring(0, 10),
-      workedInSession:
-        'Terapia manual intracavitaria desensibilizante en cicatriz de episiotomía. Biofeedback EMG manométrico 15 min enfocado en relajación.',
-      nextSessionPlan:
-        'Progresar ejercicios de Kegel y sinergia diafragmática a posición de sedestación. Iniciar electroestimulación intracavitaria.',
-      patientTolerance: 'Buena tolerancia, sin dolor residual.',
-    },
-  ]);
+  // Standard Modalities
+  readonly applyKegel = signal<boolean>(false);
+  readonly kegelContract = signal<number | null>(null);
+  readonly kegelRest = signal<number | null>(null);
+  readonly kegelSets = signal<number | null>(null);
+  readonly gahProtocol = signal<string>('');
 
-  // Modalidades estándar
-  readonly applyCine = signal<boolean>(true);
-  readonly kegelContract = signal<number>(5);
-  readonly kegelRest = signal<number>(10);
-  readonly kegelSets = signal<number>(3);
+  readonly applyElectro = signal<boolean>(false);
+  readonly electroChannelType = signal<string>('');
+  readonly electroObjective = signal<string>('');
+  readonly electroHz = signal<number | null>(null);
+  readonly electroUs = signal<number | null>(null);
+  readonly electroMin = signal<number | null>(null);
 
-  readonly applyElectro = signal<boolean>(true);
-  readonly electroHz = signal<number>(35);
-  readonly electroUs = signal<number>(250);
-  readonly electroMin = signal<number>(20);
+  readonly applyBiofeedback = signal<boolean>(false);
+  readonly biofeedbackBaselineGoal = signal<string>('');
+  readonly biofeedbackMaxPeak = signal<string>('');
+  readonly biofeedbackMotorGoal = signal<string>('');
 
-  readonly applyBiofeedback = signal<boolean>(true);
-  readonly applyHome = signal<boolean>(true);
+  readonly applyHome = signal<boolean>(false);
+  readonly homeDevicePrescription = signal<string>('');
+  readonly homeVoidingHygiene = signal<string>('');
 
-  // Tratamientos personalizados dinámicos
-  readonly customTreatments = signal<CustomTreatment[]>([
-    {
-      id: 'tx-1',
-      title: 'Diatermia profunda / Radiofrecuencia (Tecarterapia pelviana)',
-      technique: 'Radiofrecuencia capacitiva y resistiva intracavitaria',
-      category: 'Tecnología Electrofísica / Diatermia',
-      zone: 'Cicatriz de episiotomía y ligamento sacroespinoso',
-      parameters: '448 kHz, Modo Capacitivo 40% (10m) + Resistivo 30% (8m)',
-      frequency: '1 sesión/semana x 4 semanas',
-      goal: 'Flexibilización de la fibrosis cicatrizal y desensibilización neural',
-      homeCare: 'Automasaje perineal suave con aceite de rosa mosqueta 5 min nocturno',
-    },
-  ]);
+  // Custom Ad-Hoc Treatments
+  readonly customTreatments = signal<CustomTreatment[]>([]);
 
-  // Resumen reactivo de la prescripción
+  private buildKegelPrescriptionSummary(): string {
+    const parts: string[] = [];
+    if (this.kegelContract() !== null || this.kegelRest() !== null) {
+      parts.push(`Contracción ${this.kegelContract() ?? '-'}s / Reposo ${this.kegelRest() ?? '-'}s`);
+    }
+    if (this.kegelSets() !== null) {
+      parts.push(`${this.kegelSets()} series/día`);
+    }
+    if (this.gahProtocol().trim()) {
+      parts.push(`GAH: ${this.gahProtocol().trim()}`);
+    }
+    return parts.join(' • ');
+  }
+
   readonly prescriptionSummary = computed(() => {
     const parts: string[] = [];
 
-    if (this.applyCine()) {
-      parts.push(`Cinesiterapia (Kegel ${this.kegelContract()}s/${this.kegelRest()}s)`);
+    if (this.applyKegel()) {
+      const hasKegelTiming = this.kegelContract() !== null || this.kegelRest() !== null;
+      parts.push(
+        hasKegelTiming
+          ? `Cinesiterapia (Kegel ${this.kegelContract() ?? '-'}s/${this.kegelRest() ?? '-'}s)`
+          : 'Cinesiterapia'
+      );
     }
     if (this.applyElectro()) {
-      parts.push(`Electroterapia (${this.electroHz()}Hz / ${this.electroUs()}µs)`);
+      const hasElectroMetrics = this.electroHz() !== null || this.electroUs() !== null;
+      parts.push(
+        hasElectroMetrics
+          ? `Electroterapia (${this.electroHz() ?? '-'}Hz / ${this.electroUs() ?? '-'}µs)`
+          : 'Electroterapia'
+      );
     }
     if (this.applyBiofeedback()) {
       parts.push('Biofeedback');
@@ -129,18 +143,49 @@ export class Stage3TreatmentPlanComponent {
     this.treatmentView.set(view);
   }
 
+  private parseOptionalNumber(rawValue: string): number | null {
+    const trimmed = rawValue.trim();
+    if (trimmed === '') return null;
+    const parsed = Number(trimmed);
+    if (Number.isNaN(parsed)) return null;
+    return Math.max(0, parsed);
+  }
+
+  setKegelContract(rawValue: string): void {
+    this.kegelContract.set(this.parseOptionalNumber(rawValue));
+  }
+
+  setKegelRest(rawValue: string): void {
+    this.kegelRest.set(this.parseOptionalNumber(rawValue));
+  }
+
+  setKegelSets(rawValue: string): void {
+    this.kegelSets.set(this.parseOptionalNumber(rawValue));
+  }
+
+  setElectroHz(rawValue: string): void {
+    this.electroHz.set(this.parseOptionalNumber(rawValue));
+  }
+
+  setElectroUs(rawValue: string): void {
+    this.electroUs.set(this.parseOptionalNumber(rawValue));
+  }
+
+  setElectroMin(rawValue: string): void {
+    this.electroMin.set(this.parseOptionalNumber(rawValue));
+  }
+
   addCustomTreatment(): void {
-    const nextNum = this.customTreatments().length + 1;
     const newItem: CustomTreatment = {
       id: `tx-${Date.now()}`,
-      title: `Terapia Personalizada #${nextNum}`,
-      technique: 'Técnica Manual Miofascial / Neuromodulación',
-      category: 'Terapia Manual Específica / Osteopatía',
-      zone: 'Suelo pélvico posterior',
-      parameters: 'Presión mantenida / Liberación por planos',
-      frequency: '2 sesiones/semana',
-      goal: 'Normalización del tono miofascial',
-      homeCare: 'Pautas de relajación diafragmática',
+      title: '',
+      technique: '',
+      category: '',
+      zone: '',
+      parameters: '',
+      frequency: '',
+      goal: '',
+      homeCare: '',
     };
     this.customTreatments.update((list) => [...list, newItem]);
   }
@@ -151,7 +196,8 @@ export class Stage3TreatmentPlanComponent {
     const clone: CustomTreatment = {
       ...target,
       id: `tx-${Date.now()}`,
-      title: `${target.title} (Copia)`,
+      title: target.title ? `${target.title} (Copia)` : '',
+      technique: target.technique ? `${target.technique} (Copia)` : '',
     };
     this.customTreatments.update((list) => [...list, clone]);
   }
@@ -160,10 +206,16 @@ export class Stage3TreatmentPlanComponent {
     this.customTreatments.update((list) => list.filter((t) => t.id !== id));
   }
 
-  updateCustomTitle(id: string, event: Event): void {
-    const val = (event.target as HTMLInputElement).value;
+  updateCustomTreatmentField(id: string, field: CustomTreatmentField, value: string): void {
     this.customTreatments.update((list) =>
-      list.map((t) => (t.id === id ? { ...t, title: val } : t))
+      list.map((item) => {
+        if (item.id !== id) return item;
+        const updated: CustomTreatment = { ...item, [field]: value };
+        if (field === 'technique') {
+          updated.title = value;
+        }
+        return updated;
+      })
     );
   }
 
@@ -185,7 +237,7 @@ export class Stage3TreatmentPlanComponent {
   startNewSession(): void {
     const nextNum = Math.max(0, ...this.sessionLogs().map((l) => l.sessionNumber)) + 1;
     this.currentSessionNumber.set(nextNum);
-    this.currentSessionDate.set(new Date().toISOString().substring(0, 10));
+    this.currentSessionDate.set(getTodayIsoDate());
     const previous = this.sessionLogs()[0];
     if (previous && previous.nextSessionPlan) {
       this.workedInSession.set(`Basado en plan previo: ${previous.nextSessionPlan}\n\n`);
@@ -193,7 +245,7 @@ export class Stage3TreatmentPlanComponent {
       this.workedInSession.set('');
     }
     this.nextSessionPlan.set('');
-    this.patientTolerance.set('Buena tolerancia');
+    this.patientTolerance.set('');
   }
 
   loadSessionToEditor(log: SessionLogEntry): void {
@@ -212,139 +264,375 @@ export class Stage3TreatmentPlanComponent {
     this.nextStage.emit(4);
   }
 
-  getData(): Record<string, any> {
+  reset(): void {
+    this.treatmentView.set('all');
+    this.currentSessionNumber.set(1);
+    this.currentSessionDate.set(getTodayIsoDate());
+    this.workedInSession.set('');
+    this.nextSessionPlan.set('');
+    this.patientTolerance.set('');
+    this.sessionLogs.set([]);
+
+    this.applyKegel.set(false);
+    this.kegelContract.set(null);
+    this.kegelRest.set(null);
+    this.kegelSets.set(null);
+    this.gahProtocol.set('');
+
+    this.applyElectro.set(false);
+    this.electroChannelType.set('');
+    this.electroObjective.set('');
+    this.electroHz.set(null);
+    this.electroUs.set(null);
+    this.electroMin.set(null);
+
+    this.applyBiofeedback.set(false);
+    this.biofeedbackBaselineGoal.set('');
+    this.biofeedbackMaxPeak.set('');
+    this.biofeedbackMotorGoal.set('');
+
+    this.applyHome.set(false);
+    this.homeDevicePrescription.set('');
+    this.homeVoidingHygiene.set('');
+
+    this.customTreatments.set([]);
+  }
+
+  getData(): TreatmentPlanFormData {
     return {
       currentSession: {
         number: this.currentSessionNumber(),
         date: this.currentSessionDate(),
         workedInSession: this.workedInSession(),
         nextSessionPlan: this.nextSessionPlan(),
-        tolerance: this.patientTolerance(),
+        patientTolerance: this.patientTolerance(),
       },
+      workedInSession: this.workedInSession(),
+      nextSessionPlan: this.nextSessionPlan(),
       sessionLogs: this.sessionLogs(),
       summary: this.prescriptionSummary(),
-      standard: {
-        applyCine: this.applyCine(),
-        kegelContract: this.kegelContract(),
-        kegelRest: this.kegelRest(),
-        kegelSets: this.kegelSets(),
-        applyElectro: this.applyElectro(),
-        electroHz: this.electroHz(),
-        electroUs: this.electroUs(),
-        electroMin: this.electroMin(),
-        applyBiofeedback: this.applyBiofeedback(),
-        applyHome: this.applyHome(),
+      modalities: {
+        kinesiotherapy: {
+          active: this.applyKegel(),
+          prescription: this.buildKegelPrescriptionSummary(),
+          gahProtocol: this.gahProtocol(),
+          kegelContract: this.kegelContract(),
+          kegelRest: this.kegelRest(),
+          kegelSets: this.kegelSets(),
+        } as NonNullable<NonNullable<TreatmentPlanFormData['modalities']>['kinesiotherapy']> & {
+          kegelContract: number | null;
+          kegelRest: number | null;
+          kegelSets: number | null;
+        },
+        electrotherapy: {
+          active: this.applyElectro(),
+          channelType: this.electroChannelType(),
+          objective: this.electroObjective(),
+          frequencyHz: this.electroHz(),
+          pulseWidthUs: this.electroUs(),
+          durationMin: this.electroMin(),
+        },
+        biofeedback: {
+          active: this.applyBiofeedback(),
+          baselineGoal: this.biofeedbackBaselineGoal(),
+          maxPeakRecruited: this.biofeedbackMaxPeak(),
+          motorGoal: this.biofeedbackMotorGoal(),
+        },
+        homeCare: {
+          active: this.applyHome(),
+          devicePrescription: this.homeDevicePrescription(),
+          voidingHygiene: this.homeVoidingHygiene(),
+        },
       },
       customTreatments: this.customTreatments(),
     };
   }
 
-  hydrateData(data: Record<string, any>, treatments?: any[]): void {
-    if (data?.['currentSession']) {
-      const cs = data['currentSession'];
-      if (typeof cs.number === 'number') this.currentSessionNumber.set(cs.number);
-      if (typeof cs.date === 'string') this.currentSessionDate.set(cs.date);
-      if (typeof cs.workedInSession === 'string') this.workedInSession.set(cs.workedInSession);
-      if (typeof cs.nextSessionPlan === 'string') this.nextSessionPlan.set(cs.nextSessionPlan);
-      if (typeof cs.tolerance === 'string') this.patientTolerance.set(cs.tolerance);
-    }
-    if (data?.['sessionLogs'] && Array.isArray(data['sessionLogs'])) {
-      this.sessionLogs.set(data['sessionLogs']);
-    }
-    if (data?.['standard']) {
-      const std = data['standard'];
-      if (typeof std.applyCine === 'boolean') this.applyCine.set(std.applyCine);
-      if (typeof std.kegelContract === 'number') this.kegelContract.set(std.kegelContract);
-      if (typeof std.kegelRest === 'number') this.kegelRest.set(std.kegelRest);
-      if (typeof std.kegelSets === 'number') this.kegelSets.set(std.kegelSets);
-      if (typeof std.applyElectro === 'boolean') this.applyElectro.set(std.applyElectro);
-      if (typeof std.electroHz === 'number') this.electroHz.set(std.electroHz);
-      if (typeof std.electroUs === 'number') this.electroUs.set(std.electroUs);
-      if (typeof std.electroMin === 'number') this.electroMin.set(std.electroMin);
-      if (typeof std.applyBiofeedback === 'boolean') this.applyBiofeedback.set(std.applyBiofeedback);
-      if (typeof std.applyHome === 'boolean') this.applyHome.set(std.applyHome);
-    }
-    if (data?.['customTreatments'] && Array.isArray(data['customTreatments'])) {
-      this.customTreatments.set(data['customTreatments']);
-    } else if (treatments && Array.isArray(treatments)) {
-      const customs = treatments
-        .filter((t: any) => t.enctr_kind === 'CUSTOM_ADHOC')
-        .map((t: any, idx: number) => ({
-          id: t.enctr_uuid || `tx-${idx + 1}`,
-          title: t.enctr_name,
-          technique: t.enctr_name,
-          category: t.enctr_category || 'Terapia personalizada',
-          zone: t.enctr_targetzone || 'Pelviana',
-          parameters: t.enctr_dosageparameters || '',
-          frequency: t.enctr_frequency || 'A demanda',
-          goal: '',
-          homeCare: t.enctr_homeprescription || '',
-        }));
-      if (customs.length > 0) {
-        this.customTreatments.set(customs);
+  hydrateData(
+    data: Partial<TreatmentPlanFormData> | Record<string, any> | null | undefined,
+    treatments?: any[]
+  ): void {
+    this.reset();
+    const record = (data ?? {}) as Record<string, any>;
+
+    const cs = record['currentSession'] as Record<string, any> | undefined;
+    if (cs && typeof cs === 'object') {
+      if (typeof cs['number'] === 'number') this.currentSessionNumber.set(cs['number']);
+      if (typeof cs['date'] === 'string') this.currentSessionDate.set(cs['date']);
+      if (typeof cs['workedInSession'] === 'string') {
+        this.workedInSession.set(cs['workedInSession']);
       }
+      if (typeof cs['nextSessionPlan'] === 'string') {
+        this.nextSessionPlan.set(cs['nextSessionPlan']);
+      }
+      const tolerance = cs['patientTolerance'] ?? cs['tolerance'];
+      if (typeof tolerance === 'string') {
+        this.patientTolerance.set(tolerance);
+      }
+    } else {
+      if (typeof record['workedInSession'] === 'string') {
+        this.workedInSession.set(record['workedInSession']);
+      }
+      if (typeof record['nextSessionPlan'] === 'string') {
+        this.nextSessionPlan.set(record['nextSessionPlan']);
+      }
+    }
+
+    if (Array.isArray(record['sessionLogs'])) {
+      this.sessionLogs.set(record['sessionLogs'] as SessionLogEntry[]);
+    }
+
+    const modalities = record['modalities'] as Record<string, any> | undefined;
+    const legacyStandard = record['standard'] as Record<string, any> | undefined;
+
+    if (modalities && typeof modalities === 'object') {
+      const kine = modalities['kinesiotherapy'] as Record<string, any> | undefined;
+      if (kine && typeof kine === 'object') {
+        if (typeof kine['active'] === 'boolean') this.applyKegel.set(kine['active']);
+        if (typeof kine['kegelContract'] === 'number' || kine['kegelContract'] === null) {
+          this.kegelContract.set(kine['kegelContract']);
+        }
+        if (typeof kine['kegelRest'] === 'number' || kine['kegelRest'] === null) {
+          this.kegelRest.set(kine['kegelRest']);
+        }
+        if (typeof kine['kegelSets'] === 'number' || kine['kegelSets'] === null) {
+          this.kegelSets.set(kine['kegelSets']);
+        }
+        if (typeof kine['gahProtocol'] === 'string') this.gahProtocol.set(kine['gahProtocol']);
+      }
+
+      const electro = modalities['electrotherapy'] as Record<string, any> | undefined;
+      if (electro && typeof electro === 'object') {
+        if (typeof electro['active'] === 'boolean') this.applyElectro.set(electro['active']);
+        if (typeof electro['channelType'] === 'string') {
+          this.electroChannelType.set(electro['channelType']);
+        }
+        if (typeof electro['objective'] === 'string') {
+          this.electroObjective.set(electro['objective']);
+        }
+        if (typeof electro['frequencyHz'] === 'number' || electro['frequencyHz'] === null) {
+          this.electroHz.set(electro['frequencyHz']);
+        }
+        if (typeof electro['pulseWidthUs'] === 'number' || electro['pulseWidthUs'] === null) {
+          this.electroUs.set(electro['pulseWidthUs']);
+        }
+        if (typeof electro['durationMin'] === 'number' || electro['durationMin'] === null) {
+          this.electroMin.set(electro['durationMin']);
+        }
+      }
+
+      const bio = modalities['biofeedback'] as Record<string, any> | undefined;
+      if (bio && typeof bio === 'object') {
+        if (typeof bio['active'] === 'boolean') this.applyBiofeedback.set(bio['active']);
+        if (typeof bio['baselineGoal'] === 'string') {
+          this.biofeedbackBaselineGoal.set(bio['baselineGoal']);
+        }
+        if (typeof bio['maxPeakRecruited'] === 'string') {
+          this.biofeedbackMaxPeak.set(bio['maxPeakRecruited']);
+        }
+        if (typeof bio['motorGoal'] === 'string') {
+          this.biofeedbackMotorGoal.set(bio['motorGoal']);
+        }
+      }
+
+      const home = modalities['homeCare'] as Record<string, any> | undefined;
+      if (home && typeof home === 'object') {
+        if (typeof home['active'] === 'boolean') this.applyHome.set(home['active']);
+        if (typeof home['devicePrescription'] === 'string') {
+          this.homeDevicePrescription.set(home['devicePrescription']);
+        }
+        if (typeof home['voidingHygiene'] === 'string') {
+          this.homeVoidingHygiene.set(home['voidingHygiene']);
+        }
+      }
+    } else if (legacyStandard && typeof legacyStandard === 'object') {
+      if (typeof legacyStandard['applyCine'] === 'boolean') {
+        this.applyKegel.set(legacyStandard['applyCine']);
+      }
+      if (typeof legacyStandard['applyKegel'] === 'boolean') {
+        this.applyKegel.set(legacyStandard['applyKegel']);
+      }
+      if (typeof legacyStandard['kegelContract'] === 'number') {
+        this.kegelContract.set(legacyStandard['kegelContract']);
+      }
+      if (typeof legacyStandard['kegelRest'] === 'number') {
+        this.kegelRest.set(legacyStandard['kegelRest']);
+      }
+      if (typeof legacyStandard['kegelSets'] === 'number') {
+        this.kegelSets.set(legacyStandard['kegelSets']);
+      }
+      if (typeof legacyStandard['applyElectro'] === 'boolean') {
+        this.applyElectro.set(legacyStandard['applyElectro']);
+      }
+      if (typeof legacyStandard['electroHz'] === 'number') {
+        this.electroHz.set(legacyStandard['electroHz']);
+      }
+      if (typeof legacyStandard['electroUs'] === 'number') {
+        this.electroUs.set(legacyStandard['electroUs']);
+      }
+      if (typeof legacyStandard['electroMin'] === 'number') {
+        this.electroMin.set(legacyStandard['electroMin']);
+      }
+      if (typeof legacyStandard['applyBiofeedback'] === 'boolean') {
+        this.applyBiofeedback.set(legacyStandard['applyBiofeedback']);
+      }
+      if (typeof legacyStandard['applyHome'] === 'boolean') {
+        this.applyHome.set(legacyStandard['applyHome']);
+      }
+    } else if (Array.isArray(treatments) && treatments.length > 0) {
+      for (const item of treatments) {
+        if (item?.['enctr_kind'] !== 'STANDARD_MODALITY') continue;
+        const code = String(item?.['enctr_code'] || '').toLowerCase();
+        if (code === 'kegel' || code === 'kinesiotherapy') {
+          this.applyKegel.set(true);
+        } else if (code === 'electro' || code === 'electrotherapy') {
+          this.applyElectro.set(true);
+        } else if (code === 'biofeedback') {
+          this.applyBiofeedback.set(true);
+        } else if (code === 'home_care' || code === 'home') {
+          this.applyHome.set(true);
+          if (typeof item['enctr_dosageparameters'] === 'string') {
+            this.homeDevicePrescription.set(item['enctr_dosageparameters']);
+          }
+          if (typeof item['enctr_homeprescription'] === 'string') {
+            this.homeVoidingHygiene.set(item['enctr_homeprescription']);
+          }
+        }
+      }
+    }
+
+    if (Array.isArray(record['customTreatments'])) {
+      const normalized = (record['customTreatments'] as Array<Record<string, any>>).map((ct, idx) => ({
+        id: typeof ct['id'] === 'string' && ct['id'] ? ct['id'] : `tx-${idx + 1}`,
+        title: typeof ct['title'] === 'string' ? ct['title'] : typeof ct['technique'] === 'string' ? ct['technique'] : '',
+        technique: typeof ct['technique'] === 'string' ? ct['technique'] : typeof ct['title'] === 'string' ? ct['title'] : '',
+        category: typeof ct['category'] === 'string' ? ct['category'] : '',
+        zone: typeof ct['zone'] === 'string' ? ct['zone'] : '',
+        parameters: typeof ct['parameters'] === 'string' ? ct['parameters'] : '',
+        frequency: typeof ct['frequency'] === 'string' ? ct['frequency'] : '',
+        goal: typeof ct['goal'] === 'string' ? ct['goal'] : '',
+        homeCare: typeof ct['homeCare'] === 'string' ? ct['homeCare'] : '',
+      }));
+      this.customTreatments.set(normalized);
+    } else if (Array.isArray(treatments)) {
+      const customs: CustomTreatment[] = treatments
+        .filter((t: Record<string, any>) => t['enctr_kind'] === 'CUSTOM_ADHOC')
+        .map((t: Record<string, any>, idx: number) => ({
+          id: (t['enctr_uuid'] as string) || (t['enctr_code'] as string) || `tx-${idx + 1}`,
+          title: (t['enctr_name'] as string) || '',
+          technique: (t['enctr_name'] as string) || '',
+          category: (t['enctr_category'] as string) || '',
+          zone: (t['enctr_targetzone'] as string) || '',
+          parameters: (t['enctr_dosageparameters'] as string) || '',
+          frequency: (t['enctr_frequency'] as string) || '',
+          goal: '',
+          homeCare: (t['enctr_homeprescription'] as string) || '',
+        }));
+      this.customTreatments.set(customs);
     }
   }
 
-  getTreatmentsPayload(): Array<{
-    enctr_kind: string;
-    enctr_code?: string | null;
-    enctr_name: string;
-    enctr_category?: string | null;
-    enctr_targetzone?: string | null;
-    enctr_dosageparameters: string;
-    enctr_frequency?: string | null;
-    enctr_homeprescription?: string | null;
-    enctr_isactive: boolean;
-  }> {
-    const list: Array<any> = [];
+  getTreatmentsPayload(): EncounterTreatmentPayloadItem[] {
+    const list: EncounterTreatmentPayloadItem[] = [];
 
-    if (this.applyCine()) {
+    if (this.applyKegel()) {
+      const dosageParts: string[] = [];
+      if (this.kegelContract() !== null || this.kegelRest() !== null || this.kegelSets() !== null) {
+        dosageParts.push(
+          `Contracción ${this.kegelContract() ?? '-'}s / Reposo ${this.kegelRest() ?? '-'}s / ${this.kegelSets() ?? '-'} series`
+        );
+      }
+      if (this.gahProtocol().trim()) {
+        dosageParts.push(`GAH: ${this.gahProtocol().trim()}`);
+      }
       list.push({
         enctr_kind: 'STANDARD_MODALITY',
-        enctr_code: 'kegel',
-        enctr_name: 'Cinesiterapia del Suelo Pélvico (Kegel)',
+        enctr_code: 'KINESIOTHERAPY',
+        enctr_name: 'Cinesiterapia del Suelo Pélvico (Kegel / GAH)',
         enctr_category: 'Cinesiterapia',
-        enctr_dosageparameters: `Contracción ${this.kegelContract()}s / Reposo ${this.kegelRest()}s / ${this.kegelSets()} series`,
-        enctr_frequency: 'Diario',
+        enctr_dosageparameters: dosageParts.join(' • ') || 'Protocolo de cinesiterapia pelviperineal',
+        enctr_frequency: this.kegelSets() !== null ? `${this.kegelSets()} series/día` : null,
         enctr_isactive: true,
       });
     }
 
     if (this.applyElectro()) {
+      const dosageParts: string[] = [];
+      if (this.electroObjective().trim()) dosageParts.push(this.electroObjective().trim());
+      if (this.electroHz() !== null) dosageParts.push(`${this.electroHz()}Hz`);
+      if (this.electroUs() !== null) dosageParts.push(`${this.electroUs()}µs`);
+      if (this.electroMin() !== null) dosageParts.push(`${this.electroMin()} min`);
       list.push({
         enctr_kind: 'STANDARD_MODALITY',
-        enctr_code: 'electro',
-        enctr_name: 'Electroestimulación intracavitaria',
+        enctr_code: 'ELECTROTHERAPY',
+        enctr_name: 'Electroterapia Uroginecológica',
         enctr_category: 'Electroterapia',
-        enctr_dosageparameters: `${this.electroHz()}Hz / ${this.electroUs()}µs / ${this.electroMin()} min`,
-        enctr_frequency: '2 veces por semana',
+        enctr_targetzone: this.electroChannelType().trim() || null,
+        enctr_dosageparameters: dosageParts.join(' / ') || 'Parámetros de electroterapia a definir',
+        enctr_frequency: null,
         enctr_isactive: true,
       });
     }
 
     if (this.applyBiofeedback()) {
+      const bioParts: string[] = [];
+      if (this.biofeedbackBaselineGoal().trim()) {
+        bioParts.push(`Reposo basal: ${this.biofeedbackBaselineGoal().trim()}`);
+      }
+      if (this.biofeedbackMaxPeak().trim()) {
+        bioParts.push(`Pico máx.: ${this.biofeedbackMaxPeak().trim()}`);
+      }
+      if (this.biofeedbackMotorGoal().trim()) {
+        bioParts.push(`Meta motora: ${this.biofeedbackMotorGoal().trim()}`);
+      }
       list.push({
         enctr_kind: 'STANDARD_MODALITY',
-        enctr_code: 'biofeedback',
-        enctr_name: 'Biofeedback EMG manométrico',
+        enctr_code: 'BIOFEEDBACK',
+        enctr_name: 'Biofeedback Electromiográfico',
         enctr_category: 'Reeducación neuromotora',
-        enctr_dosageparameters: '15 minutos con pautas de relajación',
-        enctr_frequency: 'Semanal',
+        enctr_dosageparameters: bioParts.join(' • ') || 'Entrenamiento con biofeedback EMG',
+        enctr_frequency: null,
+        enctr_isactive: true,
+      });
+    }
+
+    if (this.applyHome()) {
+      const homeParts: string[] = [];
+      if (this.homeDevicePrescription().trim()) {
+        homeParts.push(`Dispositivo: ${this.homeDevicePrescription().trim()}`);
+      }
+      if (this.homeVoidingHygiene().trim()) {
+        homeParts.push(`Higiene miccional: ${this.homeVoidingHygiene().trim()}`);
+      }
+      list.push({
+        enctr_kind: 'STANDARD_MODALITY',
+        enctr_code: 'HOME_CARE',
+        enctr_name: 'Pautas Domiciliarias & Dispositivos',
+        enctr_category: 'Cuidado Domiciliario',
+        enctr_dosageparameters: homeParts.join(' • ') || 'Pautas domiciliarias indicadas',
+        enctr_homeprescription:
+          [this.homeDevicePrescription().trim(), this.homeVoidingHygiene().trim()]
+            .filter(Boolean)
+            .join(' | ') || null,
         enctr_isactive: true,
       });
     }
 
     for (const ct of this.customTreatments()) {
+      const name = ct.technique.trim() || ct.title.trim() || 'Terapia personalizada';
+      const dosageParts: string[] = [];
+      if (ct.parameters.trim()) dosageParts.push(ct.parameters.trim());
+      if (ct.goal.trim()) dosageParts.push(`Objetivo: ${ct.goal.trim()}`);
+
       list.push({
         enctr_kind: 'CUSTOM_ADHOC',
         enctr_code: ct.id,
-        enctr_name: ct.title,
-        enctr_category: ct.category,
-        enctr_targetzone: ct.zone,
-        enctr_dosageparameters: ct.parameters,
-        enctr_frequency: ct.frequency,
-        enctr_homeprescription: ct.homeCare,
+        enctr_name: name,
+        enctr_category: ct.category.trim() || null,
+        enctr_targetzone: ct.zone.trim() || null,
+        enctr_dosageparameters: dosageParts.join(' • '),
+        enctr_frequency: ct.frequency.trim() || null,
+        enctr_homeprescription: ct.homeCare.trim() || null,
         enctr_isactive: true,
       });
     }
