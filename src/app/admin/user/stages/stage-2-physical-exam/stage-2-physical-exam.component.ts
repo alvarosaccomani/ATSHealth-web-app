@@ -1,5 +1,6 @@
 import { Component, input, output, signal, computed } from '@angular/core';
 import { Clinical3dViewerComponent } from '@components/clinical-3d-viewer/clinical-3d-viewer.component';
+import { EncounterStageContract, PhysicalExamFormData } from '@interfaces/encounter';
 import {
   SelectedStructureEvent,
   SpecialtyAnatomyConfig,
@@ -11,28 +12,32 @@ export interface OxfordItem {
   desc: string;
 }
 
+const DEFAULT_POPQ_STAGE_0 = 'Estadio 0 (Sin prolapso)';
+
 @Component({
   selector: 'app-stage-2-physical-exam',
   imports: [Clinical3dViewerComponent],
   templateUrl: './stage-2-physical-exam.component.html',
   styleUrl: './stage-2-physical-exam.component.scss',
 })
-export class Stage2PhysicalExamComponent {
+export class Stage2PhysicalExamComponent implements EncounterStageContract<PhysicalExamFormData> {
   readonly isReadonly = input<boolean>(false);
   readonly prevStage = output<number>();
   readonly nextStage = output<number>();
 
-  // Evaluación Postural, Diafragmática & Competencia Abdominal
-  readonly posturalEvaluation = signal<string>(
-    'Hiperlordosis lumbar compensatoria, anteversión pélvica moderada (~15°). Cierre costal inferior disminuido en espiración.'
-  );
-  readonly breathingPattern = signal<string>('Bloqueo inspiratorio / Hipertonía diafragmática');
-  readonly diastasisRecti = signal<string>('2.5 cm supraumbilical / 1.8 cm infraumbilical (blandura de línea alba)');
-  readonly valsalvaResponse = signal<string>('Incompetente (abombamiento perineal y escape visible)');
-  readonly caufriezTest = signal<string>('Incompetente / Abombamiento (sinergia negativa, descenso perineal)');
-  readonly caufriezNotes = signal<string>('Falta de co-activación refleja del transverso profundo durante el esfuerzo.');
+  // Card A: Postural, Diaphragmatic & Abdominal Competence Evaluation
+  readonly posturalEvaluation = signal<string>('');
+  readonly breathingPattern = signal<string>('');
+  readonly diastasisRecti = signal<string>('');
+  readonly valsalvaResponse = signal<string>('');
+  readonly caufriezTest = signal<string>('');
+  readonly caufriezNotes = signal<string>('');
 
-  // Configuración de visor 3D para Suelo Pélvico con Universal Model y Mesh Whitelisting
+  // Card B: Palpation & Trigger Points
+  readonly restingTone = signal<string>('');
+  readonly triggerPoints = signal<string>('');
+
+  // 3D Anatomical Viewer Configuration
   readonly pelvic3dConfig: SpecialtyAnatomyConfig = {
     specialtyCode: 'PELVIC_FLOOR',
     modelUrl: '/assets/models/body_human.glb',
@@ -132,19 +137,15 @@ export class Stage2PhysicalExamComponent {
     },
   };
 
-  readonly active3dHighlights = signal<Record<string, string>>({
-    'Pubococcygeus muscle.l': '#ef4444',
-    'Obturator internus.l': '#f97316',
-  });
-
+  readonly active3dHighlights = signal<Record<string, string>>({});
   readonly selectedStructure = signal<SelectedStructureEvent | null>(null);
 
   onStructureClick(event: SelectedStructureEvent): void {
     this.selectedStructure.set(event);
   }
 
-  // Escala Oxford
-  readonly oxfordGrade = signal<number>(2);
+  // Oxford Scale
+  readonly oxfordGrade = signal<number | null>(null);
 
   readonly oxfordGrades: OxfordItem[] = [
     { grade: 0, label: 'Grado 0', desc: 'Sin contracción' },
@@ -155,28 +156,37 @@ export class Stage2PhysicalExamComponent {
     { grade: 5, label: 'Grado 5', desc: 'Fuerte / Potente' },
   ];
 
-  // Esquema PERFECT
-  readonly perfectP = signal<number>(2);
-  readonly perfectE = signal<number>(4);
-  readonly perfectR = signal<number>(3);
-  readonly perfectF = signal<number>(4);
+  // PERFECT Scheme
+  readonly perfectP = signal<number | null>(null);
+  readonly perfectE = signal<number | null>(null);
+  readonly perfectR = signal<number | null>(null);
+  readonly perfectF = signal<number | null>(null);
 
-  // Estadificación de Prolapso de Órganos Pélvicos (POP-Q Simplificado)
+  readonly perfectSummary = computed(() => {
+    const p = this.perfectP();
+    const e = this.perfectE();
+    const r = this.perfectR();
+    const f = this.perfectF();
+    if (p === null && e === null && r === null && f === null) {
+      return '';
+    }
+    return `P:${p ?? '-'} / E:${e ?? '-'}s / R:${r ?? '-'} / F:${f ?? '-'}`;
+  });
+
+  // Pelvic Organ Prolapse Quantification (Simplified POP-Q)
   readonly hasProlapse = signal<boolean>(false);
-  readonly popqAnterior = signal<string>('Estadio I (> 1 cm sobre el himen)');
-  readonly popqApical = signal<string>('Estadio 0 (Posición anatómica normal)');
-  readonly popqPosterior = signal<string>('Estadio 0 (Sin prolapso)');
+  readonly popqAnterior = signal<string>(DEFAULT_POPQ_STAGE_0);
+  readonly popqApical = signal<string>(DEFAULT_POPQ_STAGE_0);
+  readonly popqPosterior = signal<string>(DEFAULT_POPQ_STAGE_0);
   readonly popqNotes = signal<string>('');
 
   setHasProlapse(val: boolean): void {
     this.hasProlapse.set(val);
     if (!val) {
-      this.popqAnterior.set('Estadio 0 (Sin prolapso)');
-      this.popqApical.set('Estadio 0 (Posición anatómica normal)');
-      this.popqPosterior.set('Estadio 0 (Sin prolapso)');
+      this.popqAnterior.set(DEFAULT_POPQ_STAGE_0);
+      this.popqApical.set(DEFAULT_POPQ_STAGE_0);
+      this.popqPosterior.set(DEFAULT_POPQ_STAGE_0);
       this.popqNotes.set('');
-    } else if (this.popqAnterior() === 'Estadio 0 (Sin prolapso)') {
-      this.popqAnterior.set('Estadio I (> 1 cm sobre el himen)');
     }
   }
 
@@ -205,6 +215,32 @@ export class Stage2PhysicalExamComponent {
     this.perfectP.set(grade);
   }
 
+  private parseClampedInt(rawValue: string, min: number, max: number): number | null {
+    const trimmed = rawValue.trim();
+    if (trimmed === '') return null;
+    const parsed = Number(trimmed);
+    if (Number.isNaN(parsed)) return null;
+    return Math.max(min, Math.min(max, Math.round(parsed)));
+  }
+
+  setPerfectP(rawValue: string): void {
+    const val = this.parseClampedInt(rawValue, 0, 5);
+    this.perfectP.set(val);
+    this.oxfordGrade.set(val);
+  }
+
+  setPerfectE(rawValue: string): void {
+    this.perfectE.set(this.parseClampedInt(rawValue, 0, 10));
+  }
+
+  setPerfectR(rawValue: string): void {
+    this.perfectR.set(this.parseClampedInt(rawValue, 0, 10));
+  }
+
+  setPerfectF(rawValue: string): void {
+    this.perfectF.set(this.parseClampedInt(rawValue, 0, 10));
+  }
+
   goToPrev(): void {
     this.prevStage.emit(1);
   }
@@ -213,15 +249,47 @@ export class Stage2PhysicalExamComponent {
     this.nextStage.emit(3);
   }
 
-  getData(): Record<string, any> {
+  reset(): void {
+    this.posturalEvaluation.set('');
+    this.breathingPattern.set('');
+    this.diastasisRecti.set('');
+    this.valsalvaResponse.set('');
+    this.caufriezTest.set('');
+    this.caufriezNotes.set('');
+
+    this.restingTone.set('');
+    this.triggerPoints.set('');
+
+    this.oxfordGrade.set(null);
+    this.perfectP.set(null);
+    this.perfectE.set(null);
+    this.perfectR.set(null);
+    this.perfectF.set(null);
+
+    this.hasProlapse.set(false);
+    this.popqAnterior.set(DEFAULT_POPQ_STAGE_0);
+    this.popqApical.set(DEFAULT_POPQ_STAGE_0);
+    this.popqPosterior.set(DEFAULT_POPQ_STAGE_0);
+    this.popqNotes.set('');
+
+    this.active3dHighlights.set({});
+    this.selectedStructure.set(null);
+  }
+
+  getData(): PhysicalExamFormData {
+    const hasProlapse = this.hasProlapse();
     return {
       posture: {
         evaluation: this.posturalEvaluation(),
-        breathingPattern: this.breathingPattern(),
-        diastasisRecti: this.diastasisRecti(),
+        breathing: this.breathingPattern(),
+        diastasis: this.diastasisRecti(),
         valsalva: this.valsalvaResponse(),
         caufriez: this.caufriezTest(),
         caufriezNotes: this.caufriezNotes(),
+      },
+      palpation: {
+        restingTone: this.restingTone(),
+        triggerPoints: this.triggerPoints(),
       },
       oxfordGrade: this.oxfordGrade(),
       perfect: {
@@ -229,45 +297,144 @@ export class Stage2PhysicalExamComponent {
         endurance: this.perfectE(),
         repetitions: this.perfectR(),
         fast: this.perfectF(),
+        summary: this.perfectSummary(),
       },
       prolapse: {
-        present: this.hasProlapse(),
-        anterior: this.popqAnterior(),
-        apical: this.popqApical(),
-        posterior: this.popqPosterior(),
-        globalStage: this.popqGlobalStage().stage,
-        notes: this.popqNotes(),
+        present: hasProlapse,
+        anterior: hasProlapse ? this.popqAnterior() : DEFAULT_POPQ_STAGE_0,
+        apical: hasProlapse ? this.popqApical() : DEFAULT_POPQ_STAGE_0,
+        posterior: hasProlapse ? this.popqPosterior() : DEFAULT_POPQ_STAGE_0,
+        globalStage: hasProlapse ? this.popqGlobalStage().stage : 'Estadio 0',
+        ...(hasProlapse && this.popqNotes() ? { notes: this.popqNotes() } : {}),
+      },
+      anatomical3d: {
+        highlights: { ...this.active3dHighlights() },
+        selectedStructure: this.selectedStructure()?.meshId ?? null,
       },
     };
   }
 
-  hydrateData(data: Record<string, any>): void {
+  hydrateData(data: Partial<PhysicalExamFormData> | Record<string, any> | null | undefined): void {
+    this.reset();
     if (!data) return;
-    if (data['posture']) {
-      const p = data['posture'];
-      if (typeof p.evaluation === 'string') this.posturalEvaluation.set(p.evaluation);
-      if (typeof p.breathingPattern === 'string') this.breathingPattern.set(p.breathingPattern);
-      if (typeof p.diastasisRecti === 'string') this.diastasisRecti.set(p.diastasisRecti);
-      if (typeof p.valsalva === 'string') this.valsalvaResponse.set(p.valsalva);
-      if (typeof p.caufriez === 'string') this.caufriezTest.set(p.caufriez);
-      if (typeof p.caufriezNotes === 'string') this.caufriezNotes.set(p.caufriezNotes);
+
+    const record = data as Record<string, any>;
+
+    const posture = record['posture'] as Record<string, any> | undefined;
+    if (posture && typeof posture === 'object') {
+      if (typeof posture['evaluation'] === 'string') {
+        this.posturalEvaluation.set(posture['evaluation']);
+      }
+      const breathing = posture['breathing'] ?? posture['breathingPattern'];
+      if (typeof breathing === 'string') {
+        this.breathingPattern.set(breathing);
+      }
+      const diastasis = posture['diastasis'] ?? posture['diastasisRecti'];
+      if (typeof diastasis === 'string') {
+        this.diastasisRecti.set(diastasis);
+      }
+      if (typeof posture['valsalva'] === 'string') {
+        this.valsalvaResponse.set(posture['valsalva']);
+      }
+      if (typeof posture['caufriez'] === 'string') {
+        this.caufriezTest.set(posture['caufriez']);
+      }
+      if (typeof posture['caufriezNotes'] === 'string') {
+        this.caufriezNotes.set(posture['caufriezNotes']);
+      }
     }
-    if (data['prolapse']) {
-      const pr = data['prolapse'];
-      if (typeof pr.present === 'boolean') this.hasProlapse.set(pr.present);
-      if (typeof pr.anterior === 'string') this.popqAnterior.set(pr.anterior);
-      if (typeof pr.apical === 'string') this.popqApical.set(pr.apical);
-      if (typeof pr.posterior === 'string') this.popqPosterior.set(pr.posterior);
-      if (typeof pr.notes === 'string') this.popqNotes.set(pr.notes);
+
+    const palpation = record['palpation'] as Record<string, any> | undefined;
+    if (palpation && typeof palpation === 'object') {
+      if (typeof palpation['restingTone'] === 'string') {
+        this.restingTone.set(palpation['restingTone']);
+      }
+      if (typeof palpation['triggerPoints'] === 'string') {
+        this.triggerPoints.set(palpation['triggerPoints']);
+      }
     }
-    if (typeof data['oxfordGrade'] === 'number') {
-      this.oxfordGrade.set(data['oxfordGrade']);
+
+    if (typeof record['oxfordGrade'] === 'number' && !Number.isNaN(record['oxfordGrade'])) {
+      this.oxfordGrade.set(record['oxfordGrade']);
+    } else if (record['oxfordGrade'] === null) {
+      this.oxfordGrade.set(null);
     }
-    if (data['perfect']) {
-      if (typeof data['perfect'].power === 'number') this.perfectP.set(data['perfect'].power);
-      if (typeof data['perfect'].endurance === 'number') this.perfectE.set(data['perfect'].endurance);
-      if (typeof data['perfect'].repetitions === 'number') this.perfectR.set(data['perfect'].repetitions);
-      if (typeof data['perfect'].fast === 'number') this.perfectF.set(data['perfect'].fast);
+
+    const perfect = record['perfect'] as Record<string, any> | undefined;
+    if (perfect && typeof perfect === 'object') {
+      if (typeof perfect['power'] === 'number' && !Number.isNaN(perfect['power'])) {
+        this.perfectP.set(perfect['power']);
+      } else if (perfect['power'] === null) {
+        this.perfectP.set(null);
+      }
+      if (typeof perfect['endurance'] === 'number' && !Number.isNaN(perfect['endurance'])) {
+        this.perfectE.set(perfect['endurance']);
+      } else if (perfect['endurance'] === null) {
+        this.perfectE.set(null);
+      }
+      if (typeof perfect['repetitions'] === 'number' && !Number.isNaN(perfect['repetitions'])) {
+        this.perfectR.set(perfect['repetitions']);
+      } else if (perfect['repetitions'] === null) {
+        this.perfectR.set(null);
+      }
+      if (typeof perfect['fast'] === 'number' && !Number.isNaN(perfect['fast'])) {
+        this.perfectF.set(perfect['fast']);
+      } else if (perfect['fast'] === null) {
+        this.perfectF.set(null);
+      }
+    }
+
+    const prolapse = record['prolapse'] as Record<string, any> | undefined;
+    if (prolapse && typeof prolapse === 'object') {
+      if (typeof prolapse['present'] === 'boolean') {
+        this.hasProlapse.set(prolapse['present']);
+      }
+      if (typeof prolapse['anterior'] === 'string') {
+        this.popqAnterior.set(prolapse['anterior']);
+      }
+      if (typeof prolapse['apical'] === 'string') {
+        const apical =
+          prolapse['apical'] === 'Estadio 0 (Posición anatómica normal)'
+            ? DEFAULT_POPQ_STAGE_0
+            : prolapse['apical'];
+        this.popqApical.set(apical);
+      }
+      if (typeof prolapse['posterior'] === 'string') {
+        this.popqPosterior.set(prolapse['posterior']);
+      }
+      if (typeof prolapse['notes'] === 'string') {
+        this.popqNotes.set(prolapse['notes']);
+      }
+    }
+
+    const anatomical3d = record['anatomical3d'] as Record<string, any> | undefined;
+    if (anatomical3d && typeof anatomical3d === 'object') {
+      const highlights = anatomical3d['highlights'];
+      if (highlights && typeof highlights === 'object' && !Array.isArray(highlights)) {
+        const sanitized: Record<string, string> = {};
+        for (const [key, value] of Object.entries(highlights)) {
+          if (typeof value === 'string') {
+            sanitized[key] = value;
+          }
+        }
+        this.active3dHighlights.set(sanitized);
+      }
+
+      const selectedId = anatomical3d['selectedStructure'];
+      if (typeof selectedId === 'string' && selectedId.trim()) {
+        const match = this.pelvic3dConfig.structures.find(
+          (s) => s.meshId === selectedId || s.label === selectedId
+        );
+        if (match) {
+          this.selectedStructure.set({
+            meshId: match.meshId,
+            label: match.label,
+            originalColor: 0,
+            evalType: match.evalType,
+            layerId: match.layerId,
+          });
+        }
+      }
     }
   }
 }
