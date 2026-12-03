@@ -28,7 +28,7 @@
         </div>
       </div>
       <span class="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/70 border border-teal-200 dark:border-teal-800 px-3 py-1 rounded-full">
-        Sesión #6 de Control
+        Evolución Clínica
       </span>
     </div>
 
@@ -41,6 +41,7 @@
           rows="3"
           [value]="soapSubjective()"
           (input)="soapSubjective.set($any($event.target).value)"
+          placeholder="Registre evolución referida por el paciente, episodios de escape, dolor o adherencia..."
           class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none resize-y">
         </textarea>
       </div>
@@ -53,6 +54,7 @@
           rows="3"
           [value]="soapObjective()"
           (input)="soapObjective.set($any($event.target).value)"
+          placeholder="Registre hallazgos objetivos medibles en sesión (Oxford, PERFECT, biofeedback EMG)..."
           class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none resize-y">
         </textarea>
       </div>
@@ -65,6 +67,7 @@
           rows="3"
           [value]="soapAnalysis()"
           (input)="soapAnalysis.set($any($event.target).value)"
+          placeholder="Sintetice el análisis funcional, evolución clínica y respuesta al plan terapéutico..."
           class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none resize-y">
         </textarea>
       </div>
@@ -77,6 +80,7 @@
           rows="3"
           [value]="soapPlan()"
           (input)="soapPlan.set($any($event.target).value)"
+          placeholder="Indique conducta, progresión de ejercicios, dispositivos y pautas de seguimiento..."
           class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none resize-y">
         </textarea>
       </div>
@@ -90,6 +94,7 @@
           [value]="pgiImprovement()"
           (change)="pgiImprovement.set($any($event.target).value)"
           class="p-1.5 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750 font-semibold text-teal-700 dark:text-teal-300 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          <option value="">Seleccionar...</option>
           <option value="1 - Mucho mejor / Alivio notable">1 - Mucho mejor / Alivio notable</option>
           <option value="2 - Moderadamente mejor">2 - Moderadamente mejor</option>
           <option value="3 - Levemente mejor">3 - Levemente mejor</option>
@@ -97,7 +102,7 @@
           <option value="5 - Empeoramiento">5 - Empeoramiento</option>
         </select>
       </div>
-      <span class="text-slate-400 text-[11px]">Próximo turno agendado: En 7 días</span>
+      <span class="text-slate-400 text-[11px]">Seguimiento evolutivo de historia clínica</span>
     </div>
   </div>
 
@@ -110,7 +115,7 @@
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
           <i class="fa-solid fa-chart-pie text-brand-600"></i> Radar Biomecánico PERFECT
         </h3>
-        <span class="text-[10px] text-slate-400">Basal (Sesión 1) vs Actual (Sesión 6)</span>
+        <span class="text-[10px] text-slate-400">Comparativa longitudinal</span>
       </div>
       <div class="relative h-64 w-full">
         <canvas #radarCanvas></canvas>
@@ -121,9 +126,9 @@
     <div class="bg-white dark:bg-darkBg-800 rounded-2xl p-6 border border-slate-200 dark:border-darkBg-700 shadow-xs transition-colors">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-darkBg-700 mb-3">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
-          <i class="fa-solid fa-chart-line text-teal-600"></i> Curva de Descenso ICIQ-UI SF (0-21)
+          <i class="fa-solid fa-chart-line text-teal-600"></i> Curva de Evolución ICIQ-UI SF (0-21)
         </h3>
-        <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">-65% Reducción de Severidad</span>
+        <span class="text-[10px] text-slate-400 font-semibold">Seguimiento de severidad</span>
       </div>
       <div class="relative h-64 w-full">
         <canvas #evolutionCanvas></canvas>
@@ -134,7 +139,7 @@
 
   </div>
 
-  @if (isCompleted()) {
+  @if (isReadonly() || isCompleted()) {
     <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-3 animate-fadeIn">
       <i class="fa-solid fa-circle-check text-xl text-emerald-600"></i>
       <div>

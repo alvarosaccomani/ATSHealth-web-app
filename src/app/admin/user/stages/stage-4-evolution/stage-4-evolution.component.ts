@@ -3,13 +3,12 @@ import {
   Component,
   ElementRef,
   OnDestroy,
-  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
-import { ToastService } from '@services/toast.service';
+import { EncounterStageContract, EvolutionFormData } from '@interfaces/encounter';
 
 declare const Chart: any;
 
@@ -19,7 +18,9 @@ declare const Chart: any;
   templateUrl: './stage-4-evolution.component.html',
   styleUrl: './stage-4-evolution.component.scss',
 })
-export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
+export class Stage4EvolutionComponent
+  implements AfterViewInit, OnDestroy, EncounterStageContract<EvolutionFormData>
+{
   readonly isReadonly = input<boolean>(false);
   readonly prevStage = output<number>();
   readonly completeConsultation = output<void>();
@@ -32,26 +33,18 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
   private perfectChart: any = null;
   private evolutionChart: any = null;
 
-  // Estado del mensaje de confirmación
+  // Completion status & evolution metadata
   readonly isCompleted = signal<boolean>(false);
+  readonly evolutionDate = signal<string>('');
 
-  // Notas de Evolución SOAP & PGI-I
-  readonly soapSubjective = signal<string>(
-    'La paciente refiere disminución del número de escapes: sólo 1 episodio leve al toser fuerte en el gimnasio. Manifiesta mayor confianza para subir escaleras sin sensación de pesadez.'
-  );
-  readonly soapObjective = signal<string>(
-    'Oxford sube a Grado 3 (contracción moderada con elevación evidente). Sostiene 7 segundos (E:7). Reclutamiento pico en biofeedback EMG alcanza 16.5 µV con descenso a reposo en 1.2 segundos.'
-  );
-  readonly soapAnalysis = signal<string>(
-    'Evolución clínica altamente favorable. Disminución del 60% en la severidad sintomática de IUE. Cicatriz perineal ya indolora (EVA 1/10). Inhibición de sinergias parásitas en un 80%.'
-  );
-  readonly soapPlan = signal<string>(
-    'Progresar ejercicios de Kegel a posición de bipedestación y marcha con impacto leve. Añadir cono vaginal #3 (50g) x 10 min. Mantener sesión semanal de tecarterapia.'
-  );
-  readonly pgiImprovement = signal<string>('1 - Mucho mejor / Alivio notable');
+  // SOAP Evolution Notes & PGI-I
+  readonly soapSubjective = signal<string>('');
+  readonly soapObjective = signal<string>('');
+  readonly soapAnalysis = signal<string>('');
+  readonly soapPlan = signal<string>('');
+  readonly pgiImprovement = signal<string>('');
 
   ngAfterViewInit(): void {
-    // Delay de 50ms para asegurar que el DOM del layout esté completamente renderizado
     setTimeout(() => {
       this.initCharts();
     }, 50);
@@ -75,7 +68,7 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
     const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)';
     const textColor = isDarkMode ? '#cbd5e1' : '#64748b';
 
-    // 1. Radar PERFECT
+    // 1. PERFECT Radar
     const radarElem = this.radarCanvas()?.nativeElement;
     if (radarElem) {
       const rCtx = radarElem.getContext('2d');
@@ -91,20 +84,20 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
           ],
           datasets: [
             {
-              label: 'Basal (Sesión 1)',
-              data: [2, 4, 3, 4],
+              label: 'Referencia inicial',
+              data: [0, 0, 0, 0],
               fill: true,
-              backgroundColor: 'rgba(244, 63, 94, 0.25)',
+              backgroundColor: 'rgba(244, 63, 94, 0.2)',
               borderColor: '#f43f5e',
               pointBackgroundColor: '#f43f5e',
               pointBorderColor: '#fff',
               borderWidth: 2,
             },
             {
-              label: 'Actual (Sesión 6)',
-              data: [3.5, 7, 7, 8],
+              label: 'Control actual',
+              data: [0, 0, 0, 0],
               fill: true,
-              backgroundColor: 'rgba(20, 184, 166, 0.3)',
+              backgroundColor: 'rgba(20, 184, 166, 0.25)',
               borderColor: '#14b8a6',
               pointBackgroundColor: '#14b8a6',
               pointBorderColor: '#fff',
@@ -142,7 +135,7 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
       });
     }
 
-    // 2. Línea de Evolución ICIQ-UI SF
+    // 2. ICIQ-UI SF Trend Line
     const evolElem = this.evolutionCanvas()?.nativeElement;
     if (evolElem) {
       const eCtx = evolElem.getContext('2d');
@@ -150,11 +143,11 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
       this.evolutionChart = new Chart(eCtx, {
         type: 'line',
         data: {
-          labels: ['Sesión 1 (Basal)', 'Sesión 2', 'Sesión 4', 'Sesión 6 (Actual)'],
+          labels: ['Inicial', 'Control'],
           datasets: [
             {
               label: 'Puntaje ICIQ-UI SF (0-21)',
-              data: [16, 12, 7, 4],
+              data: [0, 0],
               borderColor: '#0d9488',
               backgroundColor: 'rgba(13, 148, 136, 0.15)',
               tension: 0.35,
@@ -193,15 +186,21 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
     this.prevStage.emit(3);
   }
 
-  private readonly toast = inject(ToastService);
-
   finishConsultation(): void {
-    this.isCompleted.set(true);
-    this.toast.success('Consulta clínica cerrada y firmada digitalmente');
     this.completeConsultation.emit();
   }
 
-  getData(): Record<string, any> {
+  reset(): void {
+    this.soapSubjective.set('');
+    this.soapObjective.set('');
+    this.soapAnalysis.set('');
+    this.soapPlan.set('');
+    this.pgiImprovement.set('');
+    this.isCompleted.set(false);
+    this.evolutionDate.set('');
+  }
+
+  getData(): EvolutionFormData {
     return {
       soap: {
         subjective: this.soapSubjective(),
@@ -211,22 +210,30 @@ export class Stage4EvolutionComponent implements AfterViewInit, OnDestroy {
         pgiImprovement: this.pgiImprovement(),
       },
       isCompleted: this.isCompleted(),
-      evolutionDate: new Date().toISOString(),
+      evolutionDate: this.evolutionDate() || new Date().toISOString(),
     };
   }
 
-  hydrateData(data: Record<string, any>): void {
+  hydrateData(data: Partial<EvolutionFormData> | Record<string, any> | null | undefined): void {
+    this.reset();
     if (!data) return;
-    if (data['soap']) {
-      const s = data['soap'];
-      if (typeof s.subjective === 'string') this.soapSubjective.set(s.subjective);
-      if (typeof s.objective === 'string') this.soapObjective.set(s.objective);
-      if (typeof s.analysis === 'string') this.soapAnalysis.set(s.analysis);
-      if (typeof s.plan === 'string') this.soapPlan.set(s.plan);
-      if (typeof s.pgiImprovement === 'string') this.pgiImprovement.set(s.pgiImprovement);
+
+    const record = data as Record<string, any>;
+    const soap = record['soap'] as Record<string, any> | undefined;
+    if (soap && typeof soap === 'object') {
+      if (typeof soap['subjective'] === 'string') this.soapSubjective.set(soap['subjective']);
+      if (typeof soap['objective'] === 'string') this.soapObjective.set(soap['objective']);
+      if (typeof soap['analysis'] === 'string') this.soapAnalysis.set(soap['analysis']);
+      if (typeof soap['plan'] === 'string') this.soapPlan.set(soap['plan']);
+      if (typeof soap['pgiImprovement'] === 'string') {
+        this.pgiImprovement.set(soap['pgiImprovement']);
+      }
     }
-    if (typeof data['isCompleted'] === 'boolean') {
-      this.isCompleted.set(data['isCompleted']);
+    if (typeof record['isCompleted'] === 'boolean') {
+      this.isCompleted.set(record['isCompleted']);
+    }
+    if (typeof record['evolutionDate'] === 'string') {
+      this.evolutionDate.set(record['evolutionDate']);
     }
   }
 }
