@@ -7,7 +7,11 @@
   (onPrint)="openLiveClinicalReport()"
   (onCompare)="sessionComparisonService.openComparison()"
 />
-<app-stage-bar [(currentStage)]="activeStage" [customStages]="stageBarItems()" />
+<app-stage-bar
+  [(currentStage)]="activeStage"
+  [customStages]="stageBarItems()"
+  [completedStages]="completedStages()"
+/>
 
 <!-- Conmutador de Motor de Renderizado (Piso Pélvico) -->
 @if (isPelviEval()) {

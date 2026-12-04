@@ -17,6 +17,7 @@ import { TemplatesService } from '@services/templates.service';
 import { DynamicFormService } from '@services/dynamic-form.service';
 import { ToastService } from '@services/toast.service';
 import {
+  AnamnesisFormData,
   ClosureFormData,
   CreateEncounterPayload,
   EncounterCalculatedScores,
@@ -25,6 +26,9 @@ import {
   EncounterStageContract,
   EncounterTemplateMeta,
   EncounterTreatmentPayloadItem,
+  EvolutionFormData,
+  PhysicalExamFormData,
+  TreatmentPlanFormData,
   UpdateEncounterPayload,
 } from '@interfaces/encounter';
 import { DynamicStageSchema, DynamicTemplateSchema } from '@interfaces/dynamic-form';
@@ -36,12 +40,18 @@ import { SessionComparisonService } from '@services/session-comparison.service';
 import { PreSignAuditService } from '@services/pre-sign-audit.service';
 
 interface StaticStagesSnapshot {
-  anamnesis?: Record<string, any>;
-  physical_exam?: Record<string, any>;
-  treatment_plan?: Record<string, any>;
-  evolution?: Record<string, any>;
+  anamnesis?: AnamnesisFormData;
+  physical_exam?: PhysicalExamFormData;
+  treatment_plan?: TreatmentPlanFormData;
+  evolution?: EvolutionFormData;
   closure?: ClosureFormData;
   treatments?: EncounterTreatmentPayloadItem[];
+}
+
+interface PatientBaselineStages {
+  anamnesis?: AnamnesisFormData;
+  physical_exam?: PhysicalExamFormData;
+  dynamicFields?: Record<string, any>;
 }
 
 @Component({
@@ -187,6 +197,62 @@ export class EncounterComponent implements OnInit, OnDestroy {
         label: 'Cierre & Firma',
       },
     ];
+  });
+
+  readonly completedStages = computed<number[]>(() => {
+    const completed: number[] = [];
+    const activePatUuid = this.patientsService.activePatient()?.pat_uuid ?? null;
+    const activeEncUuid = this.encountersService.activeEncounter()?.enc_uuid ?? null;
+
+    if (this.shouldUseStaticPelviStages()) {
+      const liveS1 = this.stage1()?.getData();
+      const liveS2 = this.stage2()?.getData();
+      const liveS3 = this.stage3()?.getData();
+      const liveS3Treatments = this.stage3()?.getTreatmentsPayload() ?? [];
+      const liveS4 = this.stage4()?.getData();
+      const liveS5 = this.stage5()?.getData();
+
+      let s1Done = this.isAnamnesisComplete(liveS1);
+      let s2Done = this.isPhysicalExamComplete(liveS2);
+
+      if ((!s1Done || !s2Done) && activePatUuid) {
+        const baseline = this.findPatientBaselineStages(activePatUuid, activeEncUuid);
+        if (!s1Done && baseline.anamnesis) s1Done = true;
+        if (!s2Done && baseline.physical_exam) s2Done = true;
+      }
+
+      if (s1Done) completed.push(1);
+      if (s2Done) completed.push(2);
+      if (this.isTreatmentPlanComplete(liveS3, liveS3Treatments)) completed.push(3);
+      if (this.isEvolutionComplete(liveS4)) completed.push(4);
+      if (this.isLocked() || this.hasNonEmptyText(liveS5?.outcome)) completed.push(5);
+
+      return completed;
+    }
+
+    const stages = this.templateStages();
+    const dynData = this.dynamicData();
+    const baseline =
+      activePatUuid && stages.length >= 3
+        ? this.findPatientBaselineStages(activePatUuid, activeEncUuid)
+        : null;
+
+    for (let i = 0; i < stages.length; i++) {
+      let isDone = this.isDynamicStageComplete(i, dynData);
+      if (!isDone && i < 2 && baseline?.dynamicFields) {
+        isDone = this.isDynamicStageComplete(i, baseline.dynamicFields);
+      }
+      if (isDone) {
+        completed.push(i + 1);
+      }
+    }
+
+    const liveS5 = this.stage5()?.getData();
+    if (this.isLocked() || this.hasNonEmptyText(liveS5?.outcome)) {
+      completed.push(this.closureStageId());
+    }
+
+    return completed;
   });
 
   toggleEngineMode(): void {
@@ -427,6 +493,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
       this.loadHistorySub?.unsubscribe();
       this.loadHistorySub = null;
       this.resetStaticStages();
+      this.activeStage.set(1);
       this.stickyBar()?.hydrateEncounter(null);
       this.pendingTemplateUuid.set(null);
       if (activeEnc && activeEnc.pat_uuid !== pat_uuid) {
@@ -598,6 +665,479 @@ export class EncounterComponent implements OnInit, OnDestroy {
     });
   }
 
+  private hasNonEmptyText(value: unknown): boolean {
+    return typeof value === 'string' && value.trim().length > 0;
+  }
+
+  private cloneData<T>(value: T): T {
+    return JSON.parse(JSON.stringify(value)) as T;
+  }
+
+  private isAnamnesisComplete(data?: AnamnesisFormData | null): boolean {
+    if (!data || typeof data !== 'object') {
+      return false;
+    }
+
+    if (
+      data.comorbidities &&
+      Object.values(data.comorbidities).some((flag) => flag === true)
+    ) {
+      return true;
+    }
+
+    if (
+      this.hasNonEmptyText(data.medication) ||
+      this.hasNonEmptyText(data.allergies) ||
+      this.hasNonEmptyText(data.otherComorbidities) ||
+      this.hasNonEmptyText(data.surgeries?.detail) ||
+      this.hasNonEmptyText(data.complementaryStudies?.conclusions)
+    ) {
+      return true;
+    }
+
+    if (data.surgeries?.hasSurgeries === true) {
+      return true;
+    }
+
+    if (
+      data.consentStatus === 'signed' ||
+      data.consentStatus === 'digital' ||
+      data.consentFileUploaded === true ||
+      this.hasNonEmptyText(data.consent?.signedDate) ||
+      data.consent?.authorizesIntracavitaryPalpation === true ||
+      data.consent?.authorizesElectrotherapyBiofeedback === true ||
+      data.consent?.authorizesMedicalPhotography === true
+    ) {
+      return true;
+    }
+
+    if (data.obstetricPhase === 'preparto' || data.obstetricPhase === 'postparto') {
+      return true;
+    }
+
+    if (data.obstetricHistory) {
+      const obs = data.obstetricHistory;
+      if (
+        (obs.gestas ?? 0) > 0 ||
+        (obs.partos ?? 0) > 0 ||
+        (obs.cesareas ?? 0) > 0 ||
+        (obs.abortos ?? 0) > 0 ||
+        (obs.pesoFetalMax !== null && obs.pesoFetalMax !== undefined)
+      ) {
+        return true;
+      }
+    }
+
+    if (
+      data.prepartumDetails &&
+      (this.hasNonEmptyText(data.prepartumDetails.gestationalAge) ||
+        this.hasNonEmptyText(data.prepartumDetails.epiNoTraining) ||
+        this.hasNonEmptyText(data.prepartumDetails.perinealMassage))
+    ) {
+      return true;
+    }
+
+    if (
+      data.postpartumDetails &&
+      (this.hasNonEmptyText(data.postpartumDetails.postpartumTime) ||
+        this.hasNonEmptyText(data.postpartumDetails.perinealOrCesareanScar) ||
+        this.hasNonEmptyText(data.postpartumDetails.lactationHypoestrogenism))
+    ) {
+      return true;
+    }
+
+    if (
+      data.urologyMale &&
+      (this.hasNonEmptyText(data.urologyMale.surgicalIntervention) ||
+        this.hasNonEmptyText(data.urologyMale.foleyRemoval) ||
+        this.hasNonEmptyText(data.urologyMale.padTest24h) ||
+        this.hasNonEmptyText(data.urologyMale.nihCpsiScore))
+    ) {
+      return true;
+    }
+
+    if (
+      data.iciq &&
+      ((data.iciq.freq ?? 0) > 0 ||
+        (data.iciq.vol ?? 0) > 0 ||
+        (data.iciq.impact ?? 0) > 0 ||
+        (data.iciq.score ?? 0) > 0)
+    ) {
+      return true;
+    }
+
+    if (data.bristol?.selectedType !== null && data.bristol?.selectedType !== undefined) {
+      return true;
+    }
+
+    if (
+      data.bowelFunction &&
+      (this.hasNonEmptyText(data.bowelFunction.frequency) ||
+        this.hasNonEmptyText(data.bowelFunction.straining) ||
+        this.hasNonEmptyText(data.bowelFunction.analIncontinence))
+    ) {
+      return true;
+    }
+
+    if (
+      data.sexualHistory &&
+      (this.hasNonEmptyText(data.sexualHistory.activity) ||
+        this.hasNonEmptyText(data.sexualHistory.dyspareuniaLocation) ||
+        this.hasNonEmptyText(data.sexualHistory.swabTest) ||
+        (data.sexualHistory.painEva !== null && data.sexualHistory.painEva !== undefined))
+    ) {
+      return true;
+    }
+
+    if (data.diary) {
+      if (Array.isArray(data.diary.entries) && data.diary.entries.length > 0) {
+        return true;
+      }
+      if (data.diary.days && typeof data.diary.days === 'object') {
+        const hasAnyDayEntries = [1, 2, 3].some((day) => {
+          const rows = data.diary?.days?.[day];
+          return Array.isArray(rows) && rows.length > 0;
+        });
+        if (hasAnyDayEntries) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  private isPhysicalExamComplete(data?: PhysicalExamFormData | null): boolean {
+    if (!data || typeof data !== 'object') {
+      return false;
+    }
+
+    if (
+      data.posture &&
+      (this.hasNonEmptyText(data.posture.evaluation) ||
+        this.hasNonEmptyText(data.posture.breathing) ||
+        this.hasNonEmptyText(data.posture.diastasis) ||
+        this.hasNonEmptyText(data.posture.valsalva) ||
+        this.hasNonEmptyText(data.posture.caufriez) ||
+        this.hasNonEmptyText(data.posture.caufriezNotes))
+    ) {
+      return true;
+    }
+
+    if (
+      data.palpation &&
+      (this.hasNonEmptyText(data.palpation.restingTone) ||
+        this.hasNonEmptyText(data.palpation.triggerPoints))
+    ) {
+      return true;
+    }
+
+    if (data.oxfordGrade !== null && data.oxfordGrade !== undefined) {
+      return true;
+    }
+
+    if (
+      data.perfect &&
+      ((data.perfect.power !== null && data.perfect.power !== undefined) ||
+        (data.perfect.endurance !== null && data.perfect.endurance !== undefined) ||
+        (data.perfect.repetitions !== null && data.perfect.repetitions !== undefined) ||
+        (data.perfect.fast !== null && data.perfect.fast !== undefined))
+    ) {
+      return true;
+    }
+
+    if (data.prolapse?.present === true) {
+      return true;
+    }
+
+    if (
+      this.hasNonEmptyText(data.anatomical3d?.selectedStructure) ||
+      (data.anatomical3d?.highlights &&
+        typeof data.anatomical3d.highlights === 'object' &&
+        Object.keys(data.anatomical3d.highlights).length > 0)
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private isTreatmentPlanComplete(
+    data?: TreatmentPlanFormData | null,
+    treatments?: EncounterTreatmentPayloadItem[]
+  ): boolean {
+    if (Array.isArray(treatments) && treatments.length > 0) {
+      return true;
+    }
+    if (!data || typeof data !== 'object') {
+      return false;
+    }
+
+    if (
+      this.hasNonEmptyText(data.workedInSession) ||
+      this.hasNonEmptyText(data.nextSessionPlan) ||
+      this.hasNonEmptyText(data.currentSession?.workedInSession) ||
+      this.hasNonEmptyText(data.currentSession?.nextSessionPlan) ||
+      this.hasNonEmptyText(data.currentSession?.patientTolerance)
+    ) {
+      return true;
+    }
+
+    if (Array.isArray(data.sessionLogs) && data.sessionLogs.length > 0) {
+      return true;
+    }
+
+    if (Array.isArray(data.customTreatments) && data.customTreatments.length > 0) {
+      return true;
+    }
+
+    if (
+      data.modalities?.kinesiotherapy?.active === true ||
+      data.modalities?.electrotherapy?.active === true ||
+      data.modalities?.biofeedback?.active === true ||
+      data.modalities?.homeCare?.active === true
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private isEvolutionComplete(data?: EvolutionFormData | null): boolean {
+    if (!data || typeof data !== 'object') {
+      return false;
+    }
+
+    if (data.isCompleted === true) {
+      return true;
+    }
+
+    if (
+      data.soap &&
+      (this.hasNonEmptyText(data.soap.subjective) ||
+        this.hasNonEmptyText(data.soap.objective) ||
+        this.hasNonEmptyText(data.soap.analysis) ||
+        this.hasNonEmptyText(data.soap.plan) ||
+        this.hasNonEmptyText(data.soap.pgiImprovement))
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private isMeaningfulDynamicValue(value: unknown): boolean {
+    if (value === null || value === undefined) return false;
+    if (typeof value === 'string') return value.trim().length > 0;
+    if (typeof value === 'number') return !Number.isNaN(value);
+    if (typeof value === 'boolean') return value === true;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === 'object') return Object.keys(value).length > 0;
+    return false;
+  }
+
+  private isEqualToDynamicDefault(value: unknown, defaultValue: unknown): boolean {
+    if (value === defaultValue) return true;
+    if (typeof value === 'string' && typeof defaultValue === 'string') {
+      return value.trim() === defaultValue.trim();
+    }
+    if (
+      value !== null &&
+      defaultValue !== null &&
+      typeof value === 'object' &&
+      typeof defaultValue === 'object'
+    ) {
+      try {
+        return JSON.stringify(value) === JSON.stringify(defaultValue);
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  private getDynamicStageKeys(stageIndex: number): string[] {
+    const stage = this.templateStages()[stageIndex];
+    if (!stage?.sections || !Array.isArray(stage.sections)) {
+      return [];
+    }
+
+    const keys: string[] = [];
+    for (const section of stage.sections) {
+      if (section.type === 'table_dynamic' && section.id) {
+        keys.push(section.id);
+      }
+      if (!section.fields || !Array.isArray(section.fields)) continue;
+      for (const field of section.fields) {
+        if (field.id) {
+          keys.push(field.id);
+        }
+        const altKey = (field as Record<string, any>)['key'];
+        if (typeof altKey === 'string' && altKey && altKey !== field.id) {
+          keys.push(altKey);
+        }
+      }
+    }
+
+    return keys;
+  }
+
+  private isDynamicStageComplete(stageIndex: number, data: Record<string, any>): boolean {
+    const stage = this.templateStages()[stageIndex];
+    if (!stage?.sections || !Array.isArray(stage.sections) || !data || typeof data !== 'object') {
+      return false;
+    }
+
+    for (const section of stage.sections) {
+      if (section.type === 'table_dynamic' && section.id) {
+        const rows = data[section.id];
+        if (
+          this.isMeaningfulDynamicValue(rows) &&
+          !this.isEqualToDynamicDefault(rows, section.defaultRows ?? [])
+        ) {
+          return true;
+        }
+      }
+
+      if (!section.fields || !Array.isArray(section.fields)) continue;
+      for (const field of section.fields) {
+        const defaultVal = this.dynamicFormService.resolveDefaultValue(field);
+        const candidateKeys: string[] = [];
+        if (field.id) candidateKeys.push(field.id);
+        const altKey = (field as Record<string, any>)['key'];
+        if (typeof altKey === 'string' && altKey && altKey !== field.id) {
+          candidateKeys.push(altKey);
+        }
+
+        for (const key of candidateKeys) {
+          if (!(key in data)) continue;
+          const val = data[key];
+          if (this.isMeaningfulDynamicValue(val) && !this.isEqualToDynamicDefault(val, defaultVal)) {
+            return true;
+          }
+        }
+      }
+    }
+
+    return false;
+  }
+
+  private findPatientBaselineStages(
+    pat_uuid: string,
+    excludeEncUuid?: string | null
+  ): PatientBaselineStages {
+    const result: PatientBaselineStages = {};
+    if (!pat_uuid) {
+      return result;
+    }
+
+    const patientHistory = this.encountersService
+      .encounters()
+      .filter(
+        (enc) =>
+          enc.pat_uuid === pat_uuid &&
+          enc.enc_status !== 'VOID' &&
+          (!excludeEncUuid || enc.enc_uuid !== excludeEncUuid)
+      );
+
+    const supportsDynamicSkip = this.totalDynamicStages() >= 3;
+    const dynStage0Keys = supportsDynamicSkip ? this.getDynamicStageKeys(0) : [];
+    const dynStage1Keys = supportsDynamicSkip ? this.getDynamicStageKeys(1) : [];
+    const mergedDynamicFields: Record<string, any> = {};
+    let foundDynStage0 = false;
+    let foundDynStage1 = false;
+
+    for (const enc of patientHistory) {
+      const fd = enc.encounter_data?.encd_formdata;
+      if (!fd) continue;
+
+      if (!result.anamnesis && this.isAnamnesisComplete(fd.anamnesis)) {
+        result.anamnesis = this.cloneData(fd.anamnesis!);
+      }
+
+      if (!result.physical_exam && this.isPhysicalExamComplete(fd.physical_exam)) {
+        result.physical_exam = this.cloneData(fd.physical_exam!);
+      }
+
+      if (supportsDynamicSkip && fd.dynamic_fields && typeof fd.dynamic_fields === 'object') {
+        const dynFields = fd.dynamic_fields;
+
+        if (!foundDynStage0 && this.isDynamicStageComplete(0, dynFields)) {
+          for (const key of dynStage0Keys) {
+            if (key in dynFields) {
+              mergedDynamicFields[key] = this.cloneData(dynFields[key]);
+            }
+          }
+          foundDynStage0 = true;
+        }
+
+        if (!foundDynStage1 && this.isDynamicStageComplete(1, dynFields)) {
+          for (const key of dynStage1Keys) {
+            if (key in dynFields) {
+              mergedDynamicFields[key] = this.cloneData(dynFields[key]);
+            }
+          }
+          foundDynStage1 = true;
+        }
+      }
+
+      if (
+        result.anamnesis &&
+        result.physical_exam &&
+        (!supportsDynamicSkip || (foundDynStage0 && foundDynStage1))
+      ) {
+        break;
+      }
+    }
+
+    if (Object.keys(mergedDynamicFields).length > 0) {
+      result.dynamicFields = mergedDynamicFields;
+    }
+
+    return result;
+  }
+
+  private resolveStartingStage(
+    formData?: EncounterFormData | null,
+    pat_uuid?: string | null,
+    excludeEncUuid?: string | null
+  ): number {
+    if (this.shouldUseStaticPelviStages()) {
+      let s1Done = this.isAnamnesisComplete(formData?.anamnesis);
+      let s2Done = this.isPhysicalExamComplete(formData?.physical_exam);
+
+      if ((!s1Done || !s2Done) && pat_uuid) {
+        const baseline = this.findPatientBaselineStages(pat_uuid, excludeEncUuid);
+        if (!s1Done && baseline.anamnesis) s1Done = true;
+        if (!s2Done && baseline.physical_exam) s2Done = true;
+      }
+
+      if (s1Done && s2Done) return 3;
+      if (s1Done) return 2;
+      return 1;
+    }
+
+    if (this.totalDynamicStages() >= 3) {
+      const dynData = formData?.dynamic_fields || {};
+      let s1Done = this.isDynamicStageComplete(0, dynData);
+      let s2Done = this.isDynamicStageComplete(1, dynData);
+
+      if ((!s1Done || !s2Done) && pat_uuid) {
+        const baseline = this.findPatientBaselineStages(pat_uuid, excludeEncUuid);
+        if (baseline.dynamicFields) {
+          if (!s1Done && this.isDynamicStageComplete(0, baseline.dynamicFields)) s1Done = true;
+          if (!s2Done && this.isDynamicStageComplete(1, baseline.dynamicFields)) s2Done = true;
+        }
+      }
+
+      if (s1Done && s2Done) return 3;
+      if (s1Done) return 2;
+      return 1;
+    }
+
+    return 1;
+  }
+
   loadEncounter(encounter: EncounterInterface | null): void {
     this.cancelAutosave$.next();
     if (!encounter) {
@@ -610,37 +1150,83 @@ export class EncounterComponent implements OnInit, OnDestroy {
       if (activePat?.pat_uuid) {
         const localDraft = this.getDraftFromLocalStorage(activePat.pat_uuid);
         if (localDraft?.formData) {
-          const fd = localDraft.formData;
+          const fd = localDraft.formData as EncounterFormData;
           this.hydrateStaticStages(fd, localDraft.treatments);
           if (!this.shouldUseStaticPelviStages()) {
             this.cachedStaticStages = {
-              anamnesis: fd['anamnesis'],
-              physical_exam: fd['physical_exam'],
-              treatment_plan: fd['treatment_plan'],
-              evolution: fd['evolution'],
-              closure: fd['closure'],
+              anamnesis: fd.anamnesis,
+              physical_exam: fd.physical_exam,
+              treatment_plan: fd.treatment_plan,
+              evolution: fd.evolution,
+              closure: fd.closure,
               treatments: localDraft.treatments,
             };
           }
-          if (fd['dynamic_fields']) {
-            this.dynamicData.set(fd['dynamic_fields']);
+          if (fd.dynamic_fields) {
+            this.dynamicData.set(fd.dynamic_fields);
           }
-          if (fd['consultDate'] || fd['consultReason'] || fd['consultJob'] || fd['consultGoal']) {
+          if (fd.consultDate || fd.consultReason || fd.consultJob || fd.consultGoal) {
             this.stickyBar()?.hydrateEncounter({
-              enc_date: fd['consultDate'],
-              enc_reason: fd['consultReason'],
+              enc_date: fd.consultDate,
+              enc_reason: fd.consultReason,
               encounter_data: { encd_formdata: fd },
             } as any);
           }
-          if (fd['biologicalSex'] === 'femenino' || fd['biologicalSex'] === 'masculino') {
-            this.activeSex.set(fd['biologicalSex']);
+          if (fd.biologicalSex === 'femenino' || fd.biologicalSex === 'masculino') {
+            this.activeSex.set(fd.biologicalSex);
           }
+          this.activeStage.set(this.resolveStartingStage(fd, activePat.pat_uuid));
           this.stickyBar()?.setSavedStatus('Borrador local recuperado', 'saved');
           this.toast.info('Se recuperó el borrador local no guardado de este paciente.');
           return;
         }
+
+        const baseline = this.findPatientBaselineStages(activePat.pat_uuid);
+        if (baseline.anamnesis || baseline.physical_exam) {
+          if (this.shouldUseStaticPelviStages()) {
+            if (baseline.anamnesis) {
+              this.stage1()?.hydrateData(baseline.anamnesis);
+            }
+            if (baseline.physical_exam) {
+              this.stage2()?.hydrateData(baseline.physical_exam);
+            }
+          } else {
+            this.cachedStaticStages = {
+              anamnesis: baseline.anamnesis,
+              physical_exam: baseline.physical_exam,
+            };
+          }
+        }
+
+        if (!this.shouldUseStaticPelviStages() && baseline.dynamicFields) {
+          const schema = this.resolvedTemplateSchema();
+          const defaults = schema ? this.dynamicFormService.initializeFlatFormData(schema) : {};
+          this.dynamicData.set({ ...defaults, ...baseline.dynamicFields });
+        }
+
+        const startStage = this.resolveStartingStage(
+          {
+            anamnesis: baseline.anamnesis,
+            physical_exam: baseline.physical_exam,
+            dynamic_fields: baseline.dynamicFields,
+          },
+          activePat.pat_uuid
+        );
+        this.activeStage.set(startStage);
+
+        if (startStage === 3) {
+          this.toast.info(
+            'Nueva sesión iniciada en Etapa 3 (Anamnesis y Examen Físico ya registrados).'
+          );
+        } else if (startStage === 2) {
+          this.toast.info('Nueva sesión iniciada en Etapa 2 (Anamnesis ya registrada).');
+        } else {
+          this.toast.info('Nueva sesión clínica iniciada en blanco.');
+        }
+        return;
       }
 
+      this.activeStage.set(1);
       this.toast.info('Nueva sesión clínica iniciada en blanco.');
       return;
     }
@@ -675,6 +1261,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
     } else {
       this.pendingTemplateUuid.set(null);
     }
+
+    const startStage = this.resolveStartingStage(formData, encounter.pat_uuid, encounter.enc_uuid);
+    this.activeStage.set(startStage);
 
     this.toast.info(`Cargada Sesión #${encounter.enc_number || 1}`);
   }
