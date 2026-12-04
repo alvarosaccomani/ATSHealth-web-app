@@ -22,6 +22,7 @@ export class StageBarComponent {
     { id: 2, tag: 'Etapa 2', label: 'Examen Físico Funcional' },
     { id: 3, tag: 'Etapa 3', label: 'Plan de Tratamiento' },
     { id: 4, tag: 'Etapa 4', label: 'Evolución & Métricas' },
+    { id: 5, tag: 'Etapa 5', label: 'Cierre & Firma' },
   ];
 
   readonly stages = computed<StageItem[]>(() => {
