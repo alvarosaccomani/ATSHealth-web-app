@@ -46,7 +46,6 @@ export class PatientStickyBarComponent {
   readonly sexChange = output<BiologicalSex>();
   readonly sessionSelect = output<EncounterInterface | null>();
   readonly onSave = output<void>();
-  readonly onSign = output<void>();
   readonly onPrint = output<void>();
   readonly onCompare = output<void>();
   readonly onDraftChange = output<void>();
@@ -286,11 +285,6 @@ export class PatientStickyBarComponent {
     if (this.isLocked() || this.isSaving()) return;
     this.setSavedStatus('Guardando...', 'saving');
     this.onSave.emit();
-  }
-
-  signRecord(): void {
-    if (this.isLocked() || this.isSaving()) return;
-    this.onSign.emit();
   }
 
   setSavedStatus(status: string, state: AutosaveVisualState = 'saved'): void {
