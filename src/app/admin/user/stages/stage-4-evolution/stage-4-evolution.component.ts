@@ -23,7 +23,7 @@ export class Stage4EvolutionComponent
 {
   readonly isReadonly = input<boolean>(false);
   readonly prevStage = output<number>();
-  readonly completeConsultation = output<void>();
+  readonly nextStage = output<number>();
 
   // Canvas references
   readonly radarCanvas = viewChild<ElementRef<HTMLCanvasElement>>('radarCanvas');
@@ -186,8 +186,8 @@ export class Stage4EvolutionComponent
     this.prevStage.emit(3);
   }
 
-  finishConsultation(): void {
-    this.completeConsultation.emit();
+  continueToStage5(): void {
+    this.nextStage.emit(5);
   }
 
   reset(): void {

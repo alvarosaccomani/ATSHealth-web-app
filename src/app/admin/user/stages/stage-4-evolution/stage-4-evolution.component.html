@@ -149,7 +149,7 @@
     </div>
   }
 
-  <!-- Navegación y Finalización -->
+  <!-- Navegación hacia Cierre & Firma -->
   <div class="flex justify-between pt-3 no-print">
     <button 
       type="button" 
@@ -158,20 +158,13 @@
       <i class="fa-solid fa-arrow-left"></i>
       <span>Volver a Plan de Tratamiento</span>
     </button>
-    @if (!isReadonly()) {
-      <button 
-        type="button" 
-        (click)="finishConsultation()" 
-        class="px-6 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer">
-        <i class="fa-solid fa-check-double"></i>
-        <span>Cerrar & Firmar Consulta Digital</span>
-      </button>
-    } @else {
-      <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-        <i class="fa-solid fa-lock text-xs"></i>
-        <span>Consulta Firmada & Sellada</span>
-      </span>
-    }
+    <button 
+      type="button" 
+      (click)="continueToStage5()" 
+      class="px-6 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer">
+      <span>Continuar a Cierre & Firma</span>
+      <i class="fa-solid fa-arrow-right"></i>
+    </button>
   </div>
 
 </div>
