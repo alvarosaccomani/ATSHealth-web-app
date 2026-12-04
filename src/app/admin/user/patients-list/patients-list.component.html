@@ -62,7 +62,7 @@
       <!-- Activos -->
       <div class="bg-white dark:bg-darkBg-800 p-4 rounded-2xl border border-slate-200 dark:border-darkBg-700 shadow-xs flex items-center justify-between">
         <div>
-          <p class="text-xs font-medium text-slate-400">Fichas Activas</p>
+          <p class="text-xs font-medium text-slate-400"><abbr title="Historia Clínica" class="no-underline cursor-help">HC</abbr> Activas</p>
           <p class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{{ stats().active }}</p>
         </div>
         <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-base">
@@ -353,9 +353,11 @@
                       <button
                         type="button"
                         (click)="openRecord(patient)"
+                        title="Abrir Historia Clínica"
+                        aria-label="Abrir Historia Clínica"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/60 dark:hover:bg-brand-900/80 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 transition-all cursor-pointer shadow-2xs">
                         <i class="fa-solid fa-clipboard-user text-[11px]"></i>
-                        <span>Abrir Ficha</span>
+                        <span>Abrir HC</span>
                       </button>
                     </div>
                   </td>
@@ -366,8 +368,14 @@
         </div>
 
         <!-- Footer de Tabla con Conteo -->
-        <div class="px-4 py-3 bg-slate-50/70 dark:bg-darkBg-750/50 border-t border-slate-200 dark:border-darkBg-700 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span>Mostrando <strong>{{ patients().length }}</strong> paciente(s)</span>
+        <div class="px-4 py-3 bg-slate-50/70 dark:bg-darkBg-750/50 border-t border-slate-200 dark:border-darkBg-700 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div class="flex flex-wrap items-center gap-3">
+            <span>Mostrando <strong>{{ patients().length }}</strong> paciente(s)</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-darkBg-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-darkBg-600">
+              <i class="fa-solid fa-circle-info text-brand-600 dark:text-brand-400 text-[10px]"></i>
+              <span>Ref.: <strong class="font-semibold text-slate-700 dark:text-slate-200">HC</strong> = Historia Clínica</span>
+            </span>
+          </div>
           <span class="text-[11px]">PelviCloud v3 EHR Engine</span>
         </div>
       }
@@ -524,9 +532,11 @@
           <button
             type="button"
             (click)="closeDetails(); openRecord(patient)"
+            title="Abrir Historia Clínica"
+            aria-label="Abrir Historia Clínica"
             class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-teal-600 to-brand-600 hover:from-teal-700 hover:to-brand-700 shadow-md shadow-brand-500/20 cursor-pointer flex items-center gap-1.5">
             <i class="fa-solid fa-clipboard-user"></i>
-            <span>Ir a Ficha Clínica</span>
+            <span>Abrir HC</span>
           </button>
         </div>
 

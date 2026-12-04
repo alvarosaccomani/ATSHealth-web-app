@@ -85,7 +85,7 @@ export class PatientsListComponent implements OnInit {
     this.encountersService.clearActiveEncounter();
     this.patientsService.selectPatient(patient);
     this.toast.success(
-      `Ficha clínica cargada para ${patient.pat_firstname} ${patient.pat_lastname}`
+      `Historia Clínica (HC) cargada para ${patient.pat_firstname} ${patient.pat_lastname}`
     );
     this.router.navigate(['/admin/user/encounter', patient.pat_uuid]);
   }
