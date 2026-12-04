@@ -15,6 +15,7 @@ export interface StageItem {
 export class StageBarComponent {
   readonly currentStage = model<number>(1);
   readonly customStages = input<StageItem[] | null>(null);
+  readonly completedStages = input<number[]>([]);
   readonly stageChange = output<number>();
 
   private readonly defaultStages: StageItem[] = [
@@ -29,6 +30,10 @@ export class StageBarComponent {
     const custom = this.customStages();
     return custom && custom.length > 0 ? custom : this.defaultStages;
   });
+
+  isStageCompleted(stageId: number): boolean {
+    return this.completedStages().includes(stageId);
+  }
 
   selectStage(stageId: number): void {
     if (this.currentStage() === stageId) return;

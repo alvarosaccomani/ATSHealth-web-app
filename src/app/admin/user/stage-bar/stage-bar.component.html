@@ -22,29 +22,29 @@
         [class.ring-2]="stage.id === currentStage()"
         [class.ring-blue-400/50]="stage.id === currentStage()"
 
-        [class.bg-slate-50]="stage.id < currentStage()"
-        [class.dark:bg-darkBg-750]="stage.id < currentStage()"
-        [class.text-slate-700]="stage.id < currentStage()"
-        [class.dark:text-slate-300]="stage.id < currentStage()"
-        [class.border-slate-200]="stage.id < currentStage()"
-        [class.dark:border-darkBg-700]="stage.id < currentStage()"
-        [class.hover:bg-slate-100]="stage.id < currentStage()"
-        [class.dark:hover:bg-darkBg-700]="stage.id < currentStage()"
+        [class.bg-slate-50]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+        [class.dark:bg-darkBg-750]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+        [class.text-slate-700]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+        [class.dark:text-slate-300]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+        [class.border-slate-200]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+        [class.dark:border-darkBg-700]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+        [class.hover:bg-slate-100]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+        [class.dark:hover:bg-darkBg-700]="stage.id !== currentStage() && isStageCompleted(stage.id)"
 
-        [class.text-slate-400]="stage.id > currentStage()"
-        [class.dark:text-slate-500]="stage.id > currentStage()"
-        [class.hover:text-slate-700]="stage.id > currentStage()"
-        [class.dark:hover:text-slate-300]="stage.id > currentStage()"
-        [class.hover:bg-slate-50]="stage.id > currentStage()"
-        [class.dark:hover:bg-darkBg-750]="stage.id > currentStage()"
-        [class.border-transparent]="stage.id > currentStage()">
+        [class.text-slate-400]="stage.id !== currentStage() && !isStageCompleted(stage.id)"
+        [class.dark:text-slate-500]="stage.id !== currentStage() && !isStageCompleted(stage.id)"
+        [class.hover:text-slate-700]="stage.id !== currentStage() && !isStageCompleted(stage.id)"
+        [class.dark:hover:text-slate-300]="stage.id !== currentStage() && !isStageCompleted(stage.id)"
+        [class.hover:bg-slate-50]="stage.id !== currentStage() && !isStageCompleted(stage.id)"
+        [class.dark:hover:bg-darkBg-750]="stage.id !== currentStage() && !isStageCompleted(stage.id)"
+        [class.border-transparent]="stage.id !== currentStage() && !isStageCompleted(stage.id)">
         
         <!-- Icono / Número / Check -->
         @if (stage.id === currentStage()) {
           <span class="w-7 h-7 rounded-lg bg-white text-blue-700 flex items-center justify-center text-xs font-black shadow-xs shrink-0">
             {{ stage.id }}
           </span>
-        } @else if (stage.id < currentStage()) {
+        } @else if (isStageCompleted(stage.id)) {
           <span class="w-7 h-7 rounded-lg bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0">
             <i class="fa-solid fa-check text-[11px]"></i>
           </span>
@@ -58,22 +58,22 @@
           <span 
             class="block text-[10px] uppercase tracking-wider font-bold"
             [class.text-blue-100]="stage.id === currentStage()"
-            [class.text-emerald-600]="stage.id < currentStage()"
-            [class.dark:text-emerald-400]="stage.id < currentStage()"
-            [class.text-slate-400]="stage.id > currentStage()"
-            [class.dark:text-slate-500]="stage.id > currentStage()">
+            [class.text-emerald-600]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+            [class.dark:text-emerald-400]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+            [class.text-slate-400]="stage.id !== currentStage() && !isStageCompleted(stage.id)"
+            [class.dark:text-slate-500]="stage.id !== currentStage() && !isStageCompleted(stage.id)">
             {{ stage.tag }}
           </span>
           <span 
             class="text-xs truncate block"
             [class.font-extrabold]="stage.id === currentStage()"
             [class.text-white]="stage.id === currentStage()"
-            [class.font-semibold]="stage.id < currentStage()"
-            [class.text-slate-700]="stage.id < currentStage()"
-            [class.dark:text-slate-200]="stage.id < currentStage()"
-            [class.font-medium]="stage.id > currentStage()"
-            [class.text-slate-500]="stage.id > currentStage()"
-            [class.dark:text-slate-400]="stage.id > currentStage()">
+            [class.font-semibold]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+            [class.text-slate-700]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+            [class.dark:text-slate-200]="stage.id !== currentStage() && isStageCompleted(stage.id)"
+            [class.font-medium]="stage.id !== currentStage() && !isStageCompleted(stage.id)"
+            [class.text-slate-500]="stage.id !== currentStage() && !isStageCompleted(stage.id)"
+            [class.dark:text-slate-400]="stage.id !== currentStage() && !isStageCompleted(stage.id)">
             {{ stage.label }}
           </span>
         </div>
