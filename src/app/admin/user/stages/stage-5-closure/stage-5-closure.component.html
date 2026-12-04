@@ -1,1 +1,426 @@
-<p>stage-5-closure works!</p>
+<div class="space-y-6">
+
+  <!-- Banner Institucional de Consulta Firmada -->
+  @if (isReadonly()) {
+    <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 flex items-center gap-3.5 text-xs text-emerald-900 dark:text-emerald-200 shadow-2xs">
+      <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-lock text-sm"></i>
+      </div>
+      <div>
+        <p class="font-bold uppercase text-[10px] tracking-wider text-emerald-800 dark:text-emerald-400">
+          Consulta Firmada & Bloqueada (SIGNED_LOCKED)
+        </p>
+        <p class="text-xs font-medium mt-0.5">
+          Esta consulta fue firmada y sellada en modo solo lectura para garantizar la inmutabilidad de la historia clínica digital.
+          @if (signedAt()) {
+            <span class="font-semibold ml-1">Fecha de firma: {{ signedAt() | date:'dd/MM/yyyy HH:mm' }}.</span>
+          }
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Card 1: Desenlace & Cierre Clínico -->
+  <div class="bg-white dark:bg-darkBg-800 rounded-2xl p-6 border border-slate-200 dark:border-darkBg-700 shadow-xs transition-colors space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-darkBg-700">
+      <div class="flex items-center gap-3">
+        <span class="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-800/60 flex items-center justify-center text-sm shrink-0">
+          <i class="fa-solid fa-flag-checkered"></i>
+        </span>
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+            Desenlace & Cierre Clínico
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Opcional: deje sin selección si corresponde a una sesión regular de seguimiento, o elija un motivo para registrar el cierre del tratamiento.
+          </p>
+        </div>
+      </div>
+
+      @if (outcome() && !isReadonly()) {
+        <button
+          type="button"
+          (click)="clearOutcome()"
+          class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-darkBg-750 hover:bg-slate-200 dark:hover:bg-darkBg-700 border border-slate-200 dark:border-darkBg-700 transition-colors cursor-pointer">
+          <i class="fa-solid fa-rotate-left text-[11px]"></i>
+          <span>Limpiar selección</span>
+        </button>
+      }
+    </div>
+
+    <div class="space-y-3" role="radiogroup" aria-label="Motivo de cierre clínico">
+
+      <!-- Opción 1: Finaliza tratamiento -->
+      <div
+        class="rounded-2xl border transition-all"
+        [class.border-emerald-400]="outcome() === 'treatment_completed'"
+        [class.dark:border-emerald-600]="outcome() === 'treatment_completed'"
+        [class.bg-emerald-50/60]="outcome() === 'treatment_completed'"
+        [class.dark:bg-emerald-950/25]="outcome() === 'treatment_completed'"
+        [class.ring-2]="outcome() === 'treatment_completed'"
+        [class.ring-emerald-400/30]="outcome() === 'treatment_completed'"
+        [class.border-slate-200]="outcome() !== 'treatment_completed'"
+        [class.dark:border-darkBg-700]="outcome() !== 'treatment_completed'"
+        [class.bg-slate-50/50]="outcome() !== 'treatment_completed'"
+        [class.dark:bg-darkBg-750/40]="outcome() !== 'treatment_completed'">
+        <label
+          class="flex items-start gap-3.5 p-4 select-none"
+          [class.cursor-pointer]="!isReadonly()"
+          [class.cursor-default]="isReadonly()">
+          <input
+            type="radio"
+            name="closure_outcome"
+            value="treatment_completed"
+            [checked]="outcome() === 'treatment_completed'"
+            [disabled]="isReadonly()"
+            (change)="selectOutcome('treatment_completed')"
+            class="mt-1 h-4 w-4 text-emerald-600 border-slate-300 dark:border-darkBg-600 focus:ring-emerald-500 disabled:opacity-60" />
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-bold text-slate-900 dark:text-white">Finaliza tratamiento</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
+                <i class="fa-solid fa-award text-[9px]"></i> Alta Clínica
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Alta kinesiológica por objetivos terapéuticos cumplidos. Al firmar se registrará el encuentro como alta (DISCHARGE).
+            </p>
+          </div>
+        </label>
+
+        @if (outcome() === 'treatment_completed') {
+          <div class="px-4 pb-4 pt-1 border-t border-emerald-200/70 dark:border-emerald-800/50">
+            <label
+              for="closure-desc-completed"
+              class="block text-xs font-bold text-emerald-900 dark:text-emerald-200 mb-1.5">
+              Resumen de alta y recomendaciones de mantenimiento
+            </label>
+            <textarea
+              id="closure-desc-completed"
+              rows="3"
+              [value]="descriptions().treatment_completed"
+              [disabled]="isReadonly()"
+              (input)="updateDescription('treatment_completed', $any($event.target).value)"
+              placeholder="Detalle objetivos funcionales alcanzados, plan de mantenimiento domiciliario y pautas de reconsulta..."
+              class="w-full p-3 rounded-xl text-xs border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-emerald-500 focus:outline-none resize-y disabled:opacity-70 disabled:cursor-not-allowed"></textarea>
+          </div>
+        }
+      </div>
+
+      <!-- Opción 2: Abandona -->
+      <div
+        class="rounded-2xl border transition-all"
+        [class.border-amber-400]="outcome() === 'abandoned'"
+        [class.dark:border-amber-600]="outcome() === 'abandoned'"
+        [class.bg-amber-50/60]="outcome() === 'abandoned'"
+        [class.dark:bg-amber-950/25]="outcome() === 'abandoned'"
+        [class.ring-2]="outcome() === 'abandoned'"
+        [class.ring-amber-400/30]="outcome() === 'abandoned'"
+        [class.border-slate-200]="outcome() !== 'abandoned'"
+        [class.dark:border-darkBg-700]="outcome() !== 'abandoned'"
+        [class.bg-slate-50/50]="outcome() !== 'abandoned'"
+        [class.dark:bg-darkBg-750/40]="outcome() !== 'abandoned'">
+        <label
+          class="flex items-start gap-3.5 p-4 select-none"
+          [class.cursor-pointer]="!isReadonly()"
+          [class.cursor-default]="isReadonly()">
+          <input
+            type="radio"
+            name="closure_outcome"
+            value="abandoned"
+            [checked]="outcome() === 'abandoned'"
+            [disabled]="isReadonly()"
+            (change)="selectOutcome('abandoned')"
+            class="mt-1 h-4 w-4 text-amber-600 border-slate-300 dark:border-darkBg-600 focus:ring-amber-500 disabled:opacity-60" />
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-bold text-slate-900 dark:text-white">Abandona</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300">
+                <i class="fa-solid fa-user-clock text-[9px]"></i> Interrupción
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              El paciente interrumpe el tratamiento antes de completar los objetivos clínicos previstos.
+            </p>
+          </div>
+        </label>
+
+        @if (outcome() === 'abandoned') {
+          <div class="px-4 pb-4 pt-1 border-t border-amber-200/70 dark:border-amber-800/50">
+            <label
+              for="closure-desc-abandoned"
+              class="block text-xs font-bold text-amber-900 dark:text-amber-200 mb-1.5">
+              Motivo de abandono y estado clínico al último contacto
+            </label>
+            <textarea
+              id="closure-desc-abandoned"
+              rows="3"
+              [value]="descriptions().abandoned"
+              [disabled]="isReadonly()"
+              (input)="updateDescription('abandoned', $any($event.target).value)"
+              placeholder="Documente el motivo referido, intentos de seguimiento o indicaciones entregadas antes de la interrupción..."
+              class="w-full p-3 rounded-xl text-xs border border-amber-200 dark:border-amber-800 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-amber-500 focus:outline-none resize-y disabled:opacity-70 disabled:cursor-not-allowed"></textarea>
+          </div>
+        }
+      </div>
+
+      <!-- Opción 3: Otros -->
+      <div
+        class="rounded-2xl border transition-all"
+        [class.border-brand-400]="outcome() === 'other'"
+        [class.dark:border-brand-600]="outcome() === 'other'"
+        [class.bg-brand-50/60]="outcome() === 'other'"
+        [class.dark:bg-brand-950/25]="outcome() === 'other'"
+        [class.ring-2]="outcome() === 'other'"
+        [class.ring-brand-400/30]="outcome() === 'other'"
+        [class.border-slate-200]="outcome() !== 'other'"
+        [class.dark:border-darkBg-700]="outcome() !== 'other'"
+        [class.bg-slate-50/50]="outcome() !== 'other'"
+        [class.dark:bg-darkBg-750/40]="outcome() !== 'other'">
+        <label
+          class="flex items-start gap-3.5 p-4 select-none"
+          [class.cursor-pointer]="!isReadonly()"
+          [class.cursor-default]="isReadonly()">
+          <input
+            type="radio"
+            name="closure_outcome"
+            value="other"
+            [checked]="outcome() === 'other'"
+            [disabled]="isReadonly()"
+            (change)="selectOutcome('other')"
+            class="mt-1 h-4 w-4 text-brand-600 border-slate-300 dark:border-darkBg-600 focus:ring-brand-500 disabled:opacity-60" />
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-bold text-slate-900 dark:text-white">Otros</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-100 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300">
+                <i class="fa-solid fa-arrows-split-up-and-left text-[9px]"></i> Derivación / Pausa
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Derivación médica o quirúrgica, pausa temporal programada u otro motivo clínico-administrativo.
+            </p>
+          </div>
+        </label>
+
+        @if (outcome() === 'other') {
+          <div class="px-4 pb-4 pt-1 border-t border-brand-200/70 dark:border-brand-800/50">
+            <label
+              for="closure-desc-other"
+              class="block text-xs font-bold text-brand-900 dark:text-brand-200 mb-1.5">
+              Descripción del motivo de cierre o derivación
+            </label>
+            <textarea
+              id="closure-desc-other"
+              rows="3"
+              [value]="descriptions().other"
+              [disabled]="isReadonly()"
+              (input)="updateDescription('other', $any($event.target).value)"
+              placeholder="Especifique la especialidad de derivación, criterio médico, pausa estimada u observaciones relevantes..."
+              class="w-full p-3 rounded-xl text-xs border border-brand-200 dark:border-brand-800 bg-white dark:bg-darkBg-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none resize-y disabled:opacity-70 disabled:cursor-not-allowed"></textarea>
+          </div>
+        }
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Card 2: Auditoría Clínica Pre-Firma -->
+  <div class="bg-white dark:bg-darkBg-800 rounded-2xl p-6 border border-slate-200 dark:border-darkBg-700 shadow-xs transition-colors space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-darkBg-700">
+      <div class="flex items-center gap-3">
+        <span class="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-800/60 flex items-center justify-center text-sm shrink-0">
+          <i class="fa-solid fa-file-shield"></i>
+        </span>
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+            Auditoría Pre-Firma
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Verificación de integridad clínica y requisitos médico-legales antes del sellado.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center flex-wrap gap-2">
+        @if (auditReport(); as report) {
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            <i class="fa-solid fa-check text-[10px]"></i> {{ report.passedCount }}
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> {{ report.warningsCount }}
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+            <i class="fa-solid fa-xmark text-[10px]"></i> {{ report.errorsCount }}
+          </span>
+        }
+
+        <button
+          type="button"
+          (click)="refreshAudit.emit()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-darkBg-750 hover:bg-slate-200 dark:hover:bg-darkBg-700 border border-slate-200 dark:border-darkBg-700 transition-colors cursor-pointer">
+          <i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+          <span>Actualizar revisión</span>
+        </button>
+      </div>
+    </div>
+
+    @if (auditReport(); as report) {
+      @if (report.canSign) {
+        <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-3">
+          <div class="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-circle-check text-sm"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+              Aprobada para Firma y Cierre Legal
+            </p>
+            <p class="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
+              Se verificaron todos los requisitos obligatorios.
+              @if (report.warningsCount > 0) {
+                <span>Existen {{ report.warningsCount }} recomendación(es) no bloqueantes.</span>
+              }
+            </p>
+          </div>
+        </div>
+      } @else {
+        <div class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-start gap-3">
+          <div class="w-7 h-7 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-rose-900 dark:text-rose-200">
+              Requisitos Obligatorios Pendientes ({{ report.errorsCount }})
+            </p>
+            <p class="text-xs text-rose-700 dark:text-rose-300 mt-0.5">
+              Complete los ítems marcados como bloqueantes antes de firmar definitivamente la consulta.
+            </p>
+          </div>
+        </div>
+      }
+
+      <div class="divide-y divide-slate-100 dark:divide-darkBg-700 border border-slate-200 dark:border-darkBg-700 rounded-2xl overflow-hidden bg-white dark:bg-darkBg-800">
+        @for (item of report.items; track item.id) {
+          <div class="p-3.5 sm:p-4 flex items-start justify-between gap-3 transition-colors hover:bg-slate-50/70 dark:hover:bg-darkBg-750/50">
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5 shrink-0">
+                @if (item.severity === 'valid') {
+                  <i class="fa-solid fa-circle-check text-emerald-500 text-base"></i>
+                } @else if (item.severity === 'warning') {
+                  <i class="fa-solid fa-triangle-exclamation text-amber-500 text-base"></i>
+                } @else {
+                  <i class="fa-solid fa-circle-xmark text-rose-500 text-base"></i>
+                }
+              </div>
+
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    {{ item.label }}
+                  </span>
+                  @if (item.severity === 'valid') {
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
+                      OK
+                    </span>
+                  } @else if (item.severity === 'warning') {
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300">
+                      Aviso
+                    </span>
+                  } @else {
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300">
+                      {{ item.isBlocking ? 'Bloqueante' : 'Error' }}
+                    </span>
+                  }
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {{ item.message }}
+                </p>
+              </div>
+            </div>
+
+            @if (item.severity !== 'valid' && item.stageId !== undefined && item.stageId > 0 && item.stageId !== 5 && !isReadonly()) {
+              <button
+                type="button"
+                (click)="stageNavigate.emit(item.stageId)"
+                class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-semibold border border-brand-200 dark:border-brand-800/60 text-brand-700 dark:text-brand-300 bg-brand-50/60 dark:bg-brand-950/40 hover:bg-brand-100 dark:hover:bg-brand-950/80 transition-colors cursor-pointer">
+                Ir a corregir →
+              </button>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="p-6 text-center rounded-2xl bg-slate-50 dark:bg-darkBg-750/50 border border-dashed border-slate-200 dark:border-darkBg-700 text-xs text-slate-500 dark:text-slate-400">
+        Ejecutando auditoría clínica previa a la firma...
+      </div>
+    }
+  </div>
+
+  <!-- Card 3: Firma y Bloqueo Legal (SIGNED_LOCKED) -->
+  <div class="bg-white dark:bg-darkBg-800 rounded-2xl p-6 border border-slate-200 dark:border-darkBg-700 shadow-xs transition-colors space-y-5">
+    <div class="flex items-start gap-3.5">
+      <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-darkBg-750 text-brand-600 dark:text-brand-400 border border-slate-200 dark:border-darkBg-700 flex items-center justify-center text-sm shrink-0">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <div>
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+          Firma y Bloqueo Legal (SIGNED_LOCKED)
+        </h2>
+        <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+          Al confirmar la firma digital, la consulta pasará a estado
+          <strong class="font-bold text-slate-900 dark:text-white">SIGNED_LOCKED</strong>.
+          El registro clínico quedará sellado en modo inmutable y no admitirá modificaciones ni eliminaciones posteriores.
+        </p>
+      </div>
+    </div>
+
+    @if (!hasSavedEncounter() && !isReadonly()) {
+      <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200">
+          <i class="fa-solid fa-circle-exclamation text-amber-600 dark:text-amber-400 text-base shrink-0 mt-0.5"></i>
+          <div>
+            <p class="font-bold">Borrador sin guardar en el servidor</p>
+            <p class="mt-0.5 text-amber-800 dark:text-amber-300">
+              Primero debe guardar la consulta como borrador antes de poder estampar la firma legal.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          [disabled]="isSaving()"
+          (click)="saveDraft.emit()"
+          class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-amber-950 dark:text-amber-100 bg-amber-200 hover:bg-amber-300 dark:bg-amber-800 dark:hover:bg-amber-700 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Guardar Borrador Ahora</span>
+        </button>
+      </div>
+    }
+
+    <!-- Navegación y Acción de Firma -->
+    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-darkBg-700 no-print">
+      <button
+        type="button"
+        (click)="prevStage.emit(prevStageId())"
+        class="px-5 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-darkBg-750 hover:bg-slate-200 dark:hover:bg-darkBg-700 rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>Etapa Anterior</span>
+      </button>
+
+      @if (!isReadonly()) {
+        <button
+          type="button"
+          (click)="confirmSign.emit()"
+          [disabled]="isSaving() || !hasSavedEncounter() || !auditReport()?.canSign"
+          class="px-6 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
+          <i class="fa-solid fa-signature"></i>
+          <span>Firmar y Cerrar Consulta</span>
+        </button>
+      } @else {
+        <span class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+          <i class="fa-solid fa-lock text-xs"></i>
+          <span>Consulta Firmada & Bloqueada</span>
+        </span>
+      }
+    </div>
+  </div>
+
+</div>
