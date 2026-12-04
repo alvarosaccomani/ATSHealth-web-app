@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription, timer } from 'rxjs';
 import { filter, switchMap, takeUntil } from 'rxjs/operators';
@@ -8,6 +8,7 @@ import { Stage1AnamnesisComponent } from '../stages/stage-1-anamnesis/stage-1-an
 import { Stage2PhysicalExamComponent } from '../stages/stage-2-physical-exam/stage-2-physical-exam.component';
 import { Stage3TreatmentPlanComponent } from '../stages/stage-3-treatment-plan/stage-3-treatment-plan.component';
 import { Stage4EvolutionComponent } from '../stages/stage-4-evolution/stage-4-evolution.component';
+import { Stage5ClosureComponent } from '../stages/stage-5-closure/stage-5-closure.component';
 import { PatientsService } from '@services/patients.service';
 import { CompanyContextService } from '@services/company-context.service';
 import { AuthService } from '@services/auth.service';
@@ -16,6 +17,7 @@ import { TemplatesService } from '@services/templates.service';
 import { DynamicFormService } from '@services/dynamic-form.service';
 import { ToastService } from '@services/toast.service';
 import {
+  ClosureFormData,
   CreateEncounterPayload,
   EncounterCalculatedScores,
   EncounterFormData,
@@ -31,7 +33,6 @@ import { ClinicalReportModalComponent } from '@components/clinical-report-modal'
 import { ClinicalReportService } from '@services/clinical-report.service';
 import { SessionComparisonModalComponent } from '@components/session-comparison-modal';
 import { SessionComparisonService } from '@services/session-comparison.service';
-import { PreSignModalComponent } from '@components/pre-sign-modal';
 import { PreSignAuditService } from '@services/pre-sign-audit.service';
 
 interface StaticStagesSnapshot {
@@ -39,6 +40,7 @@ interface StaticStagesSnapshot {
   physical_exam?: Record<string, any>;
   treatment_plan?: Record<string, any>;
   evolution?: Record<string, any>;
+  closure?: ClosureFormData;
   treatments?: EncounterTreatmentPayloadItem[];
 }
 
@@ -52,10 +54,10 @@ interface StaticStagesSnapshot {
     Stage2PhysicalExamComponent,
     Stage3TreatmentPlanComponent,
     Stage4EvolutionComponent,
+    Stage5ClosureComponent,
     DynamicFormComponent,
     ClinicalReportModalComponent,
     SessionComparisonModalComponent,
-    PreSignModalComponent,
   ],
   templateUrl: './encounter.component.html',
   styleUrl: './encounter.component.scss',
@@ -78,7 +80,6 @@ export class EncounterComponent implements OnInit, OnDestroy {
   private readonly cancelAutosave$ = new Subject<void>();
   private readonly destroy$ = new Subject<void>();
   private autosaveSub: Subscription | null = null;
-  private preSignSub: Subscription | null = null;
   private routeParamSub: Subscription | null = null;
   private loadPatientSub: Subscription | null = null;
   private loadHistorySub: Subscription | null = null;
@@ -91,6 +92,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
   readonly stage2 = viewChild<Stage2PhysicalExamComponent>('stage2');
   readonly stage3 = viewChild<Stage3TreatmentPlanComponent>('stage3');
   readonly stage4 = viewChild<Stage4EvolutionComponent>('stage4');
+  readonly stage5 = viewChild<Stage5ClosureComponent>('stage5');
 
   readonly activeStage = signal<number>(1);
   readonly activeSex = signal<BiologicalSex>('femenino');
@@ -154,6 +156,14 @@ export class EncounterComponent implements OnInit, OnDestroy {
 
   readonly totalDynamicStages = computed(() => this.templateStages().length);
 
+  readonly closureStageId = computed(() =>
+    this.shouldUseStaticPelviStages() ? 5 : this.templateStages().length + 1
+  );
+
+  readonly closurePrevStageId = computed(() => Math.max(1, this.closureStageId() - 1));
+
+  readonly isClosureStageActive = computed(() => this.activeStage() === this.closureStageId());
+
   readonly currentDynamicStage = computed<DynamicStageSchema | null>(() => {
     const stages = this.templateStages();
     const index = this.activeStage() - 1;
@@ -164,11 +174,19 @@ export class EncounterComponent implements OnInit, OnDestroy {
     if (this.shouldUseStaticPelviStages()) {
       return [];
     }
-    return this.templateStages().map((st: DynamicStageSchema, i: number) => ({
-      id: i + 1,
-      tag: `Etapa ${i + 1}`,
-      label: st.title,
-    }));
+    const stages = this.templateStages();
+    return [
+      ...stages.map((st: DynamicStageSchema, i: number) => ({
+        id: i + 1,
+        tag: `Etapa ${i + 1}`,
+        label: st.title,
+      })),
+      {
+        id: stages.length + 1,
+        tag: `Etapa ${stages.length + 1}`,
+        label: 'Cierre & Firma',
+      },
+    ];
   });
 
   toggleEngineMode(): void {
@@ -181,10 +199,12 @@ export class EncounterComponent implements OnInit, OnDestroy {
       const s2 = this.stage2()?.getData();
       const s3 = this.stage3()?.getData();
       const s4 = this.stage4()?.getData();
+      const s5 = this.stage5()?.getData();
       if (s1 !== undefined) snapshot.anamnesis = s1;
       if (s2 !== undefined) snapshot.physical_exam = s2;
       if (s3 !== undefined) snapshot.treatment_plan = s3;
       if (s4 !== undefined) snapshot.evolution = s4;
+      if (s5 !== undefined) snapshot.closure = s5;
       if (this.stage3()) {
         snapshot.treatments = this.stage3()!.getTreatmentsPayload();
       }
@@ -271,6 +291,18 @@ export class EncounterComponent implements OnInit, OnDestroy {
         this.pendingTemplateUuid.set(null);
       }
     });
+
+    // Ejecuta y mantiene actualizada la auditoría pre-firma al ingresar o actualizar datos en la etapa de cierre
+    effect(() => {
+      const isOnClosure = this.isClosureStageActive();
+      this.encountersService.activeEncounter();
+      this.dynamicData();
+      this.patientsService.activePatient();
+      this.authService.currentUser();
+      if (isOnClosure) {
+        untracked(() => this.refreshClosureAudit());
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -288,11 +320,6 @@ export class EncounterComponent implements OnInit, OnDestroy {
       .subscribe(() => {
         this.saveConsultation(false, true);
       });
-
-    // Suscripción a la confirmación de firma y cierre legal desde el modal de auditoría
-    this.preSignSub = this.preSignAuditService.onConfirmedSignature$.subscribe(() => {
-      this.saveConsultation(true);
-    });
 
     this.routeParamSub = this.route.paramMap.subscribe((params) => {
       const pat_uuid = params.get('pat_uuid');
@@ -324,7 +351,6 @@ export class EncounterComponent implements OnInit, OnDestroy {
     this.destroy$.next();
     this.destroy$.complete();
     this.autosaveSub?.unsubscribe();
-    this.preSignSub?.unsubscribe();
     this.routeParamSub?.unsubscribe();
     this.loadPatientSub?.unsubscribe();
     this.loadHistorySub?.unsubscribe();
@@ -420,6 +446,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
     (this.stage2() as Partial<EncounterStageContract> | undefined)?.reset?.();
     (this.stage3() as Partial<EncounterStageContract> | undefined)?.reset?.();
     (this.stage4() as Partial<EncounterStageContract> | undefined)?.reset?.();
+    (this.stage5() as Partial<EncounterStageContract> | undefined)?.reset?.();
     this.dynamicData.set({});
     this.cachedStaticStages = null;
   }
@@ -438,6 +465,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
     }
     if (formData['evolution']) {
       this.stage4()?.hydrateData(formData['evolution']);
+    }
+    if (formData['closure']) {
+      this.stage5()?.hydrateData(formData['closure']);
     }
   }
 
@@ -588,6 +618,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
               physical_exam: fd['physical_exam'],
               treatment_plan: fd['treatment_plan'],
               evolution: fd['evolution'],
+              closure: fd['closure'],
               treatments: localDraft.treatments,
             };
           }
@@ -659,6 +690,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
     const s2 = this.stage2()?.getData() ?? this.cachedStaticStages?.physical_exam;
     const s3 = this.stage3()?.getData() ?? this.cachedStaticStages?.treatment_plan;
     const s4 = this.stage4()?.getData() ?? this.cachedStaticStages?.evolution;
+    const s5 = this.stage5()?.getData() ?? this.cachedStaticStages?.closure;
     const mountedTreatments = this.stage3()
       ? this.stage3()!.getTreatmentsPayload()
       : this.cachedStaticStages?.treatments;
@@ -671,6 +703,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
     if (s2 !== undefined) rawFormData.physical_exam = s2;
     if (s3 !== undefined) rawFormData.treatment_plan = s3;
     if (s4 !== undefined) rawFormData.evolution = s4;
+    if (s5 !== undefined) rawFormData.closure = s5;
     if (sticky?.['consultDate'] !== undefined) rawFormData.consultDate = sticky['consultDate'];
     if (sticky?.['consultReason'] !== undefined) rawFormData.consultReason = sticky['consultReason'];
     if (sticky?.['consultJob'] !== undefined) rawFormData.consultJob = sticky['consultJob'];
@@ -735,6 +768,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
     const s2 = this.stage2()?.getData() ?? this.cachedStaticStages?.physical_exam;
     const s3 = this.stage3()?.getData() ?? this.cachedStaticStages?.treatment_plan;
     const s4 = this.stage4()?.getData() ?? this.cachedStaticStages?.evolution;
+    const s5 = this.stage5()?.getData() ?? this.cachedStaticStages?.closure;
     const mountedTreatments = this.stage3()
       ? this.stage3()!.getTreatmentsPayload()
       : this.cachedStaticStages?.treatments;
@@ -746,6 +780,12 @@ export class EncounterComponent implements OnInit, OnDestroy {
     if (s2 !== undefined) formData.physical_exam = s2;
     if (s3 !== undefined) formData.treatment_plan = s3;
     if (s4 !== undefined) formData.evolution = s4;
+    if (s5 !== undefined) {
+      formData.closure =
+        isCompleted && s5.outcome && !s5.closedAt
+          ? { ...s5, closedAt: new Date().toISOString() }
+          : s5;
+    }
     if (sticky?.['consultDate'] !== undefined) formData.consultDate = sticky['consultDate'];
     if (sticky?.['consultReason'] !== undefined) formData.consultReason = sticky['consultReason'];
     if (sticky?.['consultJob'] !== undefined) formData.consultJob = sticky['consultJob'];
@@ -799,6 +839,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
         form_data: mergedFormData,
         calculated_scores: calculatedScores,
       };
+      if (s5?.outcome === 'treatment_completed') {
+        updatePayload.enc_type = 'DISCHARGE';
+      }
       if (sticky?.['consultDate']) {
         updatePayload.enc_date = sticky['consultDate'];
       }
@@ -873,7 +916,7 @@ export class EncounterComponent implements OnInit, OnDestroy {
       pat_uuid: activePat.pat_uuid,
       usr_uuid_practitioner: currentUser?.usr_uuid,
       tpl_uuid: activeTpl?.tpl_uuid || null,
-      enc_type: 'CONSULTATION',
+      enc_type: s5?.outcome === 'treatment_completed' ? 'DISCHARGE' : 'CONSULTATION',
       enc_status: isCompleted ? 'SIGNED_LOCKED' : 'IN_PROGRESS',
       enc_date: sticky?.['consultDate'] || new Date().toISOString(),
       enc_reason: sticky?.['consultReason'] || null,
@@ -918,25 +961,17 @@ export class EncounterComponent implements OnInit, OnDestroy {
     });
   }
 
-  signConsultation(): void {
+  refreshClosureAudit(): void {
     const activeEnc = this.encountersService.activeEncounter();
-    if (!activeEnc?.enc_uuid) {
-      this.toast.warning('Primero debés guardar la consulta antes de poder firmarla.');
-      return;
-    }
-    if (activeEnc.enc_status === 'SIGNED_LOCKED') {
-      this.toast.info('La consulta ya se encuentra firmada.');
-      return;
-    }
-
     const sticky = this.stickyBar()?.getData();
     const s1 = this.stage1()?.getData() ?? this.cachedStaticStages?.anamnesis;
     const s2 = this.stage2()?.getData() ?? this.cachedStaticStages?.physical_exam;
     const s3 = this.stage3()?.getData() ?? this.cachedStaticStages?.treatment_plan;
     const s4 = this.stage4()?.getData() ?? this.cachedStaticStages?.evolution;
+    const s5 = this.stage5()?.getData() ?? this.cachedStaticStages?.closure;
     const treatments =
       (this.stage3() ? this.stage3()!.getTreatmentsPayload() : this.cachedStaticStages?.treatments) ??
-      activeEnc.treatments ??
+      activeEnc?.treatments ??
       [];
 
     const activePat = this.patientsService.activePatient();
@@ -952,10 +987,31 @@ export class EncounterComponent implements OnInit, OnDestroy {
       s2Data: s2,
       s3Data: s3,
       s4Data: s4,
+      s5Data: s5,
       dynamicData: this.dynamicData(),
       isDynamicEngine: !this.shouldUseStaticPelviStages(),
     });
+  }
 
-    this.preSignAuditService.openPreSignModal();
+  confirmSignFromClosureStage(): void {
+    const activeEnc = this.encountersService.activeEncounter();
+    if (!activeEnc?.enc_uuid) {
+      this.toast.warning('Primero debe guardar el borrador de la consulta antes de poder firmarla.');
+      return;
+    }
+    if (activeEnc.enc_status === 'SIGNED_LOCKED') {
+      this.toast.info('La consulta ya se encuentra firmada.');
+      return;
+    }
+
+    this.refreshClosureAudit();
+    if (!this.preSignAuditService.auditReport()?.canSign) {
+      this.toast.warning(
+        'Existen requisitos obligatorios pendientes en la auditoría pre-firma. Complételos antes de firmar.'
+      );
+      return;
+    }
+
+    this.saveConsultation(true);
   }
 }

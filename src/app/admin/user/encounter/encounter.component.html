@@ -2,7 +2,6 @@
   #stickyBar
   (sexChange)="activeSex.set($event)"
   (onSave)="saveConsultation()"
-  (onSign)="signConsultation()"
   (onDraftChange)="triggerAutosave()"
   (sessionSelect)="loadEncounter($event)"
   (onPrint)="openLiveClinicalReport()"
@@ -59,78 +58,97 @@
         #stage4
         [isReadonly]="isLocked()"
         (prevStage)="activeStage.set($event)"
-        (completeConsultation)="signConsultation()"
+        (nextStage)="activeStage.set($event)"
       />
     </div>
   } @else {
     <!-- RENDERIZADOR DINÁMICO DE PLANTILLAS PERSONALIZADAS -->
-    @if (currentDynamicStage()) {
-      <div class="space-y-6 pt-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-darkBg-700">
-          <div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-brand-50 dark:bg-brand-950/70 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 inline-flex items-center justify-center text-xs">
-                {{ activeStage() }}
-              </span>
-              <span>{{ currentDynamicStage()?.title }}</span>
-            </h3>
-            @if (currentDynamicStage()?.description) {
-              <p class="text-xs text-slate-400 mt-1">
-                {{ currentDynamicStage()?.description }}
-              </p>
+    @if (!isClosureStageActive()) {
+      @if (currentDynamicStage()) {
+        <div class="space-y-6 pt-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-darkBg-700">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-brand-50 dark:bg-brand-950/70 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 inline-flex items-center justify-center text-xs">
+                  {{ activeStage() }}
+                </span>
+                <span>{{ currentDynamicStage()?.title }}</span>
+              </h3>
+              @if (currentDynamicStage()?.description) {
+                <p class="text-xs text-slate-400 mt-1">
+                  {{ currentDynamicStage()?.description }}
+                </p>
+              }
+            </div>
+            <span class="text-xs font-semibold px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 self-start sm:self-auto">
+              Fase {{ activeStage() }} de {{ totalDynamicStages() }}
+            </span>
+          </div>
+
+          <app-dynamic-form
+            [stage]="currentDynamicStage()"
+            [(data)]="dynamicData"
+            [mode]="isLocked() ? 'readonly' : 'edit'">
+          </app-dynamic-form>
+
+          <!-- Barra de Navegación entre Etapas -->
+          <div class="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-darkBg-700">
+            <button
+              type="button"
+              (click)="activeStage.set(activeStage() - 1)"
+              [disabled]="activeStage() <= 1"
+              class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-darkBg-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-darkBg-750 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-arrow-left"></i>
+              <span>Etapa Anterior</span>
+            </button>
+
+            @if (activeStage() < totalDynamicStages()) {
+              <button
+                type="button"
+                (click)="activeStage.set(activeStage() + 1)"
+                class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer">
+                <span>Siguiente Etapa</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="activeStage.set(closureStageId())"
+                class="px-5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer">
+                <span>Continuar a Cierre & Firma</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
             }
           </div>
-          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 self-start sm:self-auto">
-            Fase {{ activeStage() }} de {{ totalDynamicStages() }}
-          </span>
         </div>
-
-        <app-dynamic-form
-          [stage]="currentDynamicStage()"
-          [(data)]="dynamicData"
-          [mode]="isLocked() ? 'readonly' : 'edit'">
-        </app-dynamic-form>
-
-        <!-- Barra de Navegación entre Etapas -->
-        <div class="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-darkBg-700">
-          <button
-            type="button"
-            (click)="activeStage.set(activeStage() - 1)"
-            [disabled]="activeStage() <= 1"
-            class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-darkBg-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-darkBg-750 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-arrow-left"></i>
-            <span>Etapa Anterior</span>
-          </button>
-
-          @if (activeStage() < totalDynamicStages()) {
-            <button
-              type="button"
-              (click)="activeStage.set(activeStage() + 1)"
-              class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer">
-              <span>Siguiente Etapa</span>
-              <i class="fa-solid fa-arrow-right"></i>
-            </button>
-          } @else {
-            <button
-              type="button"
-              (click)="saveConsultation(false)"
-              class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer">
-              <i class="fa-solid fa-check"></i>
-              <span>Guardar Consulta</span>
-            </button>
-          }
+      } @else {
+        <div class="p-8 text-center rounded-2xl bg-white dark:bg-darkBg-800 border border-slate-200 dark:border-darkBg-700 mt-4">
+          <i class="fa-solid fa-file-circle-question text-3xl text-slate-300 dark:text-slate-600 mb-3"></i>
+          <p class="text-sm font-bold text-slate-700 dark:text-slate-300">No hay etapas configuradas en esta plantilla</p>
+          <p class="text-xs text-slate-400 mt-1">Puede diseñar las etapas y secciones desde el Studio de Plantillas.</p>
         </div>
-      </div>
-    } @else {
-      <div class="p-8 text-center rounded-2xl bg-white dark:bg-darkBg-800 border border-slate-200 dark:border-darkBg-700 mt-4">
-        <i class="fa-solid fa-file-circle-question text-3xl text-slate-300 dark:text-slate-600 mb-3"></i>
-        <p class="text-sm font-bold text-slate-700 dark:text-slate-300">No hay etapas configuradas en esta plantilla</p>
-        <p class="text-xs text-slate-400 mt-1">Podés diseñar las etapas y secciones desde el Studio de Plantillas.</p>
-      </div>
+      }
     }
   }
+
+  <!-- Etapa de Cierre & Firma (montada en ambos motores: estático y dinámico) -->
+  <div [class.hidden]="!isClosureStageActive()">
+    <app-stage-5-closure
+      #stage5
+      [isReadonly]="isLocked()"
+      [isSaving]="isSaving()"
+      [hasSavedEncounter]="!!encountersService.activeEncounter()?.enc_uuid"
+      [auditReport]="preSignAuditService.auditReport()"
+      [signedAt]="encountersService.activeEncounter()?.enc_signedat ?? null"
+      [prevStageId]="closurePrevStageId()"
+      (prevStage)="activeStage.set($event)"
+      (stageNavigate)="activeStage.set($event)"
+      (saveDraft)="saveConsultation(false)"
+      (refreshAudit)="refreshClosureAudit()"
+      (confirmSign)="confirmSignFromClosureStage()"
+    />
+  </div>
 </main>
 
 <app-clinical-report-modal />
 <app-session-comparison-modal />
-<app-pre-sign-modal (stageNavigate)="activeStage.set($event)" />
