@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
@@ -9,8 +9,75 @@ import {
   TemplateSingleResult,
   TemplateUpdateInput,
 } from '@interfaces/template';
+import { ResolvedEncounterLabels, TemplateTerminologyConfig } from '@interfaces/dynamic-form';
 import { SingleResult } from '@interfaces/common';
 import { PELVI_EVAL_V3_PRESET } from './presets/pelvi-eval-v3.preset';
+
+export interface TerminologyPresetOption extends TemplateTerminologyConfig {
+  key: string;
+  label: string;
+}
+
+export const TERMINOLOGY_PRESETS: readonly TerminologyPresetOption[] = [
+  {
+    key: 'consulta',
+    label: 'Consulta / Consultas',
+    encounterSingular: 'Consulta',
+    encounterPlural: 'Consultas',
+    encounterGender: 'f',
+    treatmentSingular: 'Tratamiento',
+    treatmentPlural: 'Tratamientos',
+    treatmentGender: 'm',
+  },
+  {
+    key: 'sesion',
+    label: 'Sesión / Sesiones',
+    encounterSingular: 'Sesión',
+    encounterPlural: 'Sesiones',
+    encounterGender: 'f',
+    treatmentSingular: 'Tratamiento',
+    treatmentPlural: 'Tratamientos',
+    treatmentGender: 'm',
+  },
+  {
+    key: 'atencion',
+    label: 'Atención / Atenciones',
+    encounterSingular: 'Atención',
+    encounterPlural: 'Atenciones',
+    encounterGender: 'f',
+    treatmentSingular: 'Tratamiento',
+    treatmentPlural: 'Tratamientos',
+    treatmentGender: 'm',
+  },
+  {
+    key: 'control',
+    label: 'Control / Controles',
+    encounterSingular: 'Control',
+    encounterPlural: 'Controles',
+    encounterGender: 'm',
+    treatmentSingular: 'Tratamiento',
+    treatmentPlural: 'Tratamientos',
+    treatmentGender: 'm',
+  },
+];
+
+const DEFAULT_CONSULTATION_TERMINOLOGY: TemplateTerminologyConfig = {
+  encounterSingular: 'Consulta',
+  encounterPlural: 'Consultas',
+  encounterGender: 'f',
+  treatmentSingular: 'Tratamiento',
+  treatmentPlural: 'Tratamientos',
+  treatmentGender: 'm',
+};
+
+const DEFAULT_PELVI_TERMINOLOGY: TemplateTerminologyConfig = {
+  encounterSingular: 'Sesión',
+  encounterPlural: 'Sesiones',
+  encounterGender: 'f',
+  treatmentSingular: 'Tratamiento',
+  treatmentPlural: 'Tratamientos',
+  treatmentGender: 'm',
+};
 
 @Injectable({
   providedIn: 'root',
@@ -20,6 +87,9 @@ export class TemplatesService {
 
   readonly templates = signal<TemplateInterface[]>([]);
   readonly activeTemplate = signal<TemplateInterface | null>(null);
+  readonly activeTerminology = computed<ResolvedEncounterLabels>(() =>
+    this.resolveTerminology(this.activeTemplate())
+  );
   readonly isLoading = signal<boolean>(false);
   readonly isSaving = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
@@ -29,6 +99,103 @@ export class TemplatesService {
    */
   selectTemplate(template: TemplateInterface | null): void {
     this.activeTemplate.set(template);
+  }
+
+  /**
+   * @description Construye el conjunto completo de etiquetas gramaticales de atención a partir de una configuración parcial.
+   */
+  buildResolvedTerminology(
+    raw?: Partial<TemplateTerminologyConfig> | null,
+    fallback: TemplateTerminologyConfig = DEFAULT_CONSULTATION_TERMINOLOGY
+  ): ResolvedEncounterLabels {
+    const singular = this.normalizeTerm(raw?.encounterSingular, fallback.encounterSingular);
+    const plural = this.normalizeTerm(raw?.encounterPlural, fallback.encounterPlural);
+    const gender: 'f' | 'm' =
+      raw?.encounterGender === 'm' || raw?.encounterGender === 'f'
+        ? raw.encounterGender
+        : fallback.encounterGender;
+    const treatmentSingular = this.normalizeTerm(
+      raw?.treatmentSingular,
+      fallback.treatmentSingular || 'Tratamiento'
+    );
+    const treatmentPlural = this.normalizeTerm(
+      raw?.treatmentPlural,
+      fallback.treatmentPlural || 'Tratamientos'
+    );
+    const treatmentGender: 'm' | 'f' =
+      raw?.treatmentGender === 'f' || raw?.treatmentGender === 'm'
+        ? raw.treatmentGender
+        : fallback.treatmentGender || 'm';
+
+    const isMasculine = gender === 'm';
+    const isTreatmentFem = treatmentGender === 'f';
+
+    return {
+      singular,
+      plural,
+      singularLower: singular.toLocaleLowerCase('es'),
+      pluralLower: plural.toLocaleLowerCase('es'),
+      gender,
+      articleDef: isMasculine ? 'el' : 'la',
+      articleIndef: isMasculine ? 'un' : 'una',
+      newLabel: `${isMasculine ? 'Nuevo' : 'Nueva'} ${singular}`,
+      saveAction: `Guardar ${singular}`,
+      updateAction: `Actualizar ${singular}`,
+      signAndCloseAction: `Firmar y Cerrar ${singular}`,
+      signedStatus: isMasculine ? 'Firmado' : 'Firmada',
+      loadedVerb: isMasculine ? 'Cargado' : 'Cargada',
+      updatedVerb: isMasculine ? 'actualizado' : 'actualizada',
+      savedVerb: isMasculine ? 'guardado' : 'guardada',
+      signedVerb: isMasculine ? 'firmado' : 'firmada',
+      treatmentSingular,
+      treatmentPlural,
+      treatmentSingularLower: treatmentSingular.toLocaleLowerCase('es'),
+      treatmentPluralLower: treatmentPlural.toLocaleLowerCase('es'),
+      treatmentGender,
+      treatmentArticleDef: isTreatmentFem ? 'la' : 'el',
+      treatmentArticleIndef: isTreatmentFem ? 'una' : 'un',
+      newTreatmentLabel: `${isTreatmentFem ? 'Nueva' : 'Nuevo'} ${treatmentSingular}`,
+      saveTreatmentAction: `Guardar ${treatmentSingular}`,
+      updateTreatmentAction: `Actualizar ${treatmentSingular}`,
+      signAndCloseTreatmentAction: `Firmar y Cerrar ${treatmentSingular}`,
+      treatmentSignedStatus: isTreatmentFem ? 'Firmada' : 'Firmado',
+      treatmentLoadedVerb: isTreatmentFem ? 'Cargada' : 'Cargado',
+      treatmentUpdatedVerb: isTreatmentFem ? 'actualizada' : 'actualizado',
+      treatmentSavedVerb: isTreatmentFem ? 'guardada' : 'guardado',
+      treatmentSignedVerb: isTreatmentFem ? 'firmada' : 'firmado',
+    };
+  }
+
+  /**
+   * @description Resuelve la terminología de encuentro aplicable a una plantilla clínica específica.
+   */
+  resolveTerminology(template?: TemplateInterface | null): ResolvedEncounterLabels {
+    const schema = template?.tpl_schema as Record<string, any> | undefined;
+    const extraSettings = schema?.['extraSettings'] as Record<string, any> | undefined;
+    const rawTerminology = (schema?.['terminology'] ?? extraSettings?.['terminology']) as
+      | Partial<TemplateTerminologyConfig>
+      | undefined;
+
+    const fallback =
+      template?.tpl_code === 'PELVI_EVAL'
+        ? DEFAULT_PELVI_TERMINOLOGY
+        : DEFAULT_CONSULTATION_TERMINOLOGY;
+
+    return this.buildResolvedTerminology(rawTerminology, fallback);
+  }
+
+  /**
+   * @description Resuelve la terminología de encuentro buscando una plantilla por su UUID (con fallback a la activa).
+   */
+  resolveTerminologyByUuid(tpl_uuid?: string | null): ResolvedEncounterLabels {
+    const match = tpl_uuid ? this.templates().find((t) => t.tpl_uuid === tpl_uuid) : null;
+    return this.resolveTerminology(match ?? this.activeTemplate());
+  }
+
+  private normalizeTerm(value: unknown, fallback: string): string {
+    if (typeof value !== 'string') return fallback;
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : fallback;
   }
 
   /**
@@ -245,6 +412,14 @@ export class TemplatesService {
         code: 'TRAUMA_EVAL',
         version: '1.0.0',
         schema: {
+          terminology: {
+            encounterSingular: 'Sesión',
+            encounterPlural: 'Sesiones',
+            encounterGender: 'f',
+            treatmentSingular: 'Tratamiento',
+            treatmentPlural: 'Tratamientos',
+            treatmentGender: 'm',
+          },
           stages: [
             {
               id: 'stage_trauma_anamnesis',
@@ -275,6 +450,14 @@ export class TemplatesService {
         code: 'CARDIO_EVAL',
         version: '1.0.0',
         schema: {
+          terminology: {
+            encounterSingular: 'Consulta',
+            encounterPlural: 'Consultas',
+            encounterGender: 'f',
+            treatmentSingular: 'Tratamiento',
+            treatmentPlural: 'Tratamientos',
+            treatmentGender: 'm',
+          },
           stages: [
             {
               id: 'stage_cardio_anamnesis',
