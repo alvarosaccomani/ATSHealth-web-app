@@ -67,6 +67,15 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
   readonly nextSessionPlan = signal<string>('');
   readonly patientTolerance = signal<string>('');
   readonly sessionLogs = signal<SessionLogEntry[]>([]);
+  readonly showAllSessionLogs = signal<boolean>(false);
+  readonly visibleSessionLogs = computed<SessionLogEntry[]>(() =>
+    this.showAllSessionLogs() ? this.sessionLogs() : this.sessionLogs().slice(0, 2)
+  );
+  readonly hasMoreSessionLogs = computed<boolean>(() => this.sessionLogs().length > 2);
+
+  toggleShowAllSessionLogs(): void {
+    this.showAllSessionLogs.update((value) => !value);
+  }
 
   // Standard Modalities
   readonly applyKegel = signal<boolean>(false);
@@ -275,6 +284,7 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
     this.nextSessionPlan.set('');
     this.patientTolerance.set('');
     this.sessionLogs.set([]);
+    this.showAllSessionLogs.set(false);
 
     this.applyKegel.set(false);
     this.kegelContract.set(null);

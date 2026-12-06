@@ -159,8 +159,10 @@
           <span class="text-[10px] text-slate-400">Haga clic en {{ labels().articleIndef }} {{ labels().singularLower }} para cargar{{ labels().gender === 'm' ? 'lo' : 'la' }} al editor</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          @for (log of sessionLogs(); track log.id) {
+        <div
+          class="grid grid-cols-1 md:grid-cols-2 gap-3"
+          [class.lg:grid-cols-3]="showAllSessionLogs()">
+          @for (log of visibleSessionLogs(); track log.id) {
             <div
               (click)="loadSessionToEditor(log)"
               class="p-3.5 rounded-xl border transition-all cursor-pointer text-xs space-y-2"
@@ -187,6 +189,18 @@
             </div>
           }
         </div>
+
+        @if (hasMoreSessionLogs()) {
+          <div class="flex justify-center pt-1">
+            <button
+              type="button"
+              (click)="toggleShowAllSessionLogs()"
+              class="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 dark:hover:bg-teal-900/70 border border-teal-200 dark:border-teal-800 transition-all cursor-pointer">
+              <i [class]="showAllSessionLogs() ? 'fa-solid fa-chevron-up text-[10px]' : 'fa-solid fa-chevron-down text-[10px]'"></i>
+              <span>{{ showAllSessionLogs() ? 'Ver menos' : 'Ver todo (' + sessionLogs().length + ')' }}</span>
+            </button>
+          </div>
+        }
       </div>
     }
   </div>
