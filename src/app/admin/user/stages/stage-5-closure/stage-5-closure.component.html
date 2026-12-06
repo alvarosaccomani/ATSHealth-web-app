@@ -8,10 +8,10 @@
       </div>
       <div>
         <p class="font-bold uppercase text-[10px] tracking-wider text-emerald-800 dark:text-emerald-400">
-          Consulta Firmada & Bloqueada (SIGNED_LOCKED)
+          {{ labels().treatmentSingular }} {{ labels().treatmentSignedStatus }} & {{ labels().treatmentGender === 'f' ? 'Bloqueada' : 'Bloqueado' }} (SIGNED_LOCKED)
         </p>
         <p class="text-xs font-medium mt-0.5">
-          Esta consulta fue firmada y sellada en modo solo lectura para garantizar la inmutabilidad de la historia clínica digital.
+          {{ labels().treatmentGender === 'f' ? 'Esta' : 'Este' }} {{ labels().treatmentSingularLower }} fue {{ labels().treatmentSignedVerb }} y {{ labels().treatmentGender === 'f' ? 'sellada' : 'sellado' }} en modo solo lectura para garantizar la inmutabilidad de la historia clínica digital.
           @if (signedAt()) {
             <span class="font-semibold ml-1">Fecha de firma: {{ signedAt() | date:'dd/MM/yyyy HH:mm' }}.</span>
           }
@@ -32,7 +32,7 @@
             Desenlace & Cierre Clínico
           </h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Opcional: deje sin selección si corresponde a una sesión regular de seguimiento, o elija un motivo para registrar el cierre del tratamiento.
+            Opcional: deje sin selección si corresponde a {{ labels().treatmentArticleIndef }} {{ labels().treatmentSingularLower }} regular de seguimiento, o elija un motivo para registrar el cierre {{ labels().treatmentGender === 'f' ? 'de la' : 'del' }} {{ labels().treatmentSingularLower }}.
           </p>
         </div>
       </div>
@@ -77,13 +77,13 @@
             class="mt-1 h-4 w-4 text-emerald-600 border-slate-300 dark:border-darkBg-600 focus:ring-emerald-500 disabled:opacity-60" />
           <div class="flex-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-sm font-bold text-slate-900 dark:text-white">Finaliza tratamiento</span>
+              <span class="text-sm font-bold text-slate-900 dark:text-white">Finaliza {{ labels().treatmentSingularLower }}</span>
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
                 <i class="fa-solid fa-award text-[9px]"></i> Alta Clínica
               </span>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Alta kinesiológica por objetivos terapéuticos cumplidos. Al firmar se registrará el encuentro como alta (DISCHARGE).
+              Alta clínica por objetivos terapéuticos cumplidos. Al firmar se registrará {{ labels().treatmentArticleDef }} {{ labels().treatmentSingularLower }} como alta (DISCHARGE).
             </p>
           </div>
         </label>
@@ -140,7 +140,7 @@
               </span>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              El paciente interrumpe el tratamiento antes de completar los objetivos clínicos previstos.
+              El paciente interrumpe {{ labels().treatmentArticleDef }} {{ labels().treatmentSingularLower }} antes de completar los objetivos clínicos previstos.
             </p>
           </div>
         </label>
@@ -272,7 +272,7 @@
           </div>
           <div>
             <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">
-              Aprobada para Firma y Cierre Legal
+              {{ labels().treatmentGender === 'f' ? 'Aprobada' : 'Aprobado' }} para Firma y Cierre Legal
             </p>
             <p class="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
               Se verificaron todos los requisitos obligatorios.
@@ -292,7 +292,7 @@
               Requisitos Obligatorios Pendientes ({{ report.errorsCount }})
             </p>
             <p class="text-xs text-rose-700 dark:text-rose-300 mt-0.5">
-              Complete los ítems marcados como bloqueantes antes de firmar definitivamente la consulta.
+              Complete los ítems marcados como bloqueantes antes de firmar definitivamente {{ labels().treatmentArticleDef }} {{ labels().treatmentSingularLower }}.
             </p>
           </div>
         </div>
@@ -366,7 +366,7 @@
           Firma y Bloqueo Legal (SIGNED_LOCKED)
         </h2>
         <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-          Al confirmar la firma digital, la consulta pasará a estado
+          Al confirmar la firma digital, {{ labels().treatmentArticleDef }} {{ labels().treatmentSingularLower }} pasará a estado
           <strong class="font-bold text-slate-900 dark:text-white">SIGNED_LOCKED</strong>.
           El registro clínico quedará sellado en modo inmutable y no admitirá modificaciones ni eliminaciones posteriores.
         </p>
@@ -380,7 +380,7 @@
           <div>
             <p class="font-bold">Borrador sin guardar en el servidor</p>
             <p class="mt-0.5 text-amber-800 dark:text-amber-300">
-              Primero debe guardar la consulta como borrador antes de poder estampar la firma legal.
+              Primero debe guardar {{ labels().treatmentArticleDef }} {{ labels().treatmentSingularLower }} como borrador antes de poder estampar la firma legal.
             </p>
           </div>
         </div>
@@ -412,12 +412,12 @@
           [disabled]="isSaving() || !hasSavedEncounter() || !auditReport()?.canSign"
           class="px-6 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
           <i class="fa-solid fa-signature"></i>
-          <span>Firmar y Cerrar Consulta</span>
+          <span>{{ labels().signAndCloseTreatmentAction }}</span>
         </button>
       } @else {
         <span class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
           <i class="fa-solid fa-lock text-xs"></i>
-          <span>Consulta Firmada & Bloqueada</span>
+          <span>{{ labels().treatmentSingular }} {{ labels().treatmentSignedStatus }} & {{ labels().treatmentGender === 'f' ? 'Bloqueada' : 'Bloqueado' }}</span>
         </span>
       }
     </div>

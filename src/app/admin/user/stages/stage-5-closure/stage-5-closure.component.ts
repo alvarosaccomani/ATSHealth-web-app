@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { TemplatesService } from '@services/templates.service';
 import {
   ClosureFormData,
   ClosureOutcomeType,
@@ -29,6 +30,9 @@ const EMPTY_DESCRIPTIONS: ClosureDescriptions = {
   styleUrl: './stage-5-closure.component.scss',
 })
 export class Stage5ClosureComponent implements EncounterStageContract<ClosureFormData> {
+  private readonly templatesService = inject(TemplatesService);
+  readonly labels = this.templatesService.activeTerminology;
+
   readonly isReadonly = input<boolean>(false);
   readonly isSaving = input<boolean>(false);
   readonly hasSavedEncounter = input<boolean>(false);
