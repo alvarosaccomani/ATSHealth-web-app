@@ -4,9 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { PatientsService } from '@services/patients.service';
 import { CompanyContextService } from '@services/company-context.service';
 import { EncountersService } from '@services/encounters.service';
+import { TemplatesService } from '@services/templates.service';
 import { ToastService } from '@services/toast.service';
 import { PatientInterface } from '@interfaces/patient';
 import { EncounterInterface } from '@interfaces/encounter';
+import { ResolvedEncounterLabels } from '@interfaces/dynamic-form';
 
 @Component({
   selector: 'app-patients-list',
@@ -19,6 +21,7 @@ export class PatientsListComponent implements OnInit {
   readonly patientsService = inject(PatientsService);
   readonly companyContext = inject(CompanyContextService);
   readonly encountersService = inject(EncountersService);
+  readonly templatesService = inject(TemplatesService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
@@ -52,6 +55,13 @@ export class PatientsListComponent implements OnInit {
   reload(cmp_uuid?: string): void {
     const targetCmp = cmp_uuid || this.companyContext.activeCompany()?.cmp_uuid;
     this.patientsService.getPatients(targetCmp).subscribe();
+    if (
+      targetCmp &&
+      (this.templatesService.templates().length === 0 ||
+        this.templatesService.templates()[0]?.cmp_uuid !== targetCmp)
+    ) {
+      this.templatesService.getTemplates(targetCmp).subscribe({ error: () => {} });
+    }
   }
 
   onSearchChange(event: Event): void {
@@ -108,11 +118,18 @@ export class PatientsListComponent implements OnInit {
     });
   }
 
+  getEncounterLabels(enc: EncounterInterface): ResolvedEncounterLabels {
+    return this.templatesService.resolveTerminologyByUuid(enc.tpl_uuid);
+  }
+
   openEncounter(patient: PatientInterface, encounter: EncounterInterface): void {
     this.patientsService.selectPatient(patient);
     this.encountersService.selectEncounter(encounter);
     this.closeDetails();
-    this.toast.info(`Cargando Sesión #${encounter.enc_number} de ${patient.pat_firstname} ${patient.pat_lastname}`);
+    const encLabels = this.getEncounterLabels(encounter);
+    this.toast.info(
+      `Cargando ${encLabels.treatmentSingular} #${encounter.enc_number} de ${patient.pat_firstname} ${patient.pat_lastname}`
+    );
     this.router.navigate(['/admin/user/encounter', patient.pat_uuid]);
   }
 
