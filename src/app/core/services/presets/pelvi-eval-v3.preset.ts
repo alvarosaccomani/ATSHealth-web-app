@@ -6,6 +6,14 @@ export const PELVI_EVAL_V3_PRESET = {
   "version": "2.4.0",
   "icon": "fa-person-breastfeeding",
   "description": "Plantilla clínica integral de Piso Pélvico con anamnesis obstétrica/urológica, ICIQ-UI SF, Bristol, diario miccional, esquema PERFECT, visor 3D anatómico, modalidades de tratamiento y curvas evolutivas.",
+  "terminology": {
+    "encounterSingular": "Sesión",
+    "encounterPlural": "Sesiones",
+    "encounterGender": "f",
+    "treatmentSingular": "Tratamiento",
+    "treatmentPlural": "Tratamientos",
+    "treatmentGender": "m"
+  },
   "stages": [
     {
       "id": "stage_anamnesis",
