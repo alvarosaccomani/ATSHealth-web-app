@@ -6,6 +6,7 @@ import { AuthService } from '@services/auth.service';
 import { EncountersService } from '@services/encounters.service';
 import { TemplatesService } from '@services/templates.service';
 import { EncounterInterface, StickyBarEncounterData } from '@interfaces/encounter';
+import { ResolvedEncounterLabels } from '@interfaces/dynamic-form';
 import { SessionComparisonService } from '@services/session-comparison.service';
 
 export type BiologicalSex = 'femenino' | 'masculino';
@@ -60,6 +61,7 @@ export class PatientStickyBarComponent {
   readonly isLocked = computed(() => this.encountersService.activeEncounter()?.enc_status === 'SIGNED_LOCKED');
   readonly isSaving = this.encountersService.isSaving;
   readonly hasActiveSession = computed(() => !!this.encountersService.activeEncounter()?.enc_uuid);
+  readonly labels = this.templatesService.activeTerminology;
   readonly activeTemplateName = computed(() => this.templatesService.activeTemplate()?.tpl_name || 'Evaluación Piso Pélvico');
   readonly activeTemplateVersion = computed(() => this.templatesService.activeTemplate()?.tpl_version || '1.0.0');
   readonly activeTemplateCode = computed(() => this.templatesService.activeTemplate()?.tpl_code || 'PELVI_EVAL');
@@ -193,6 +195,10 @@ export class PatientStickyBarComponent {
     this.isSessionDropdownOpen.update((v) => !v);
   }
 
+  getEncounterLabels(enc: EncounterInterface): ResolvedEncounterLabels {
+    return this.templatesService.resolveTerminologyByUuid(enc.tpl_uuid);
+  }
+
   selectSession(enc: EncounterInterface | null): void {
     this.isSessionDropdownOpen.set(false);
 
@@ -200,8 +206,10 @@ export class PatientStickyBarComponent {
     if (enc === null) {
       const openSession = this.encountersService.openSession();
       if (openSession) {
+        const openLabels = this.templatesService.resolveTerminologyByUuid(openSession.tpl_uuid);
+        const pronoun = openLabels.treatmentGender === 'f' ? 'la' : 'lo';
         this.toast.warning(
-          `El paciente ya cuenta con la Sesión #${openSession.enc_number} en curso sin firmar. Se cargó dicha sesión para que puedas completarla o cerrarla.`
+          `El paciente ya cuenta con ${openLabels.treatmentArticleDef} ${openLabels.treatmentSingular} #${openSession.enc_number} en curso sin firmar. Se cargó para que pueda completar${pronoun} o cerrar${pronoun}.`
         );
         this.sessionSelect.emit(openSession);
         return;
@@ -214,7 +222,11 @@ export class PatientStickyBarComponent {
   onTemplateSelect(tplUuid: string): void {
     if (this.isLocked()) return;
     if (this.hasActiveSession()) {
-      this.toast.warning('No es posible cambiar la plantilla de una consulta ya iniciada.');
+      const lbl = this.labels();
+      const startedAdj = lbl.treatmentGender === 'f' ? 'iniciada' : 'iniciado';
+      this.toast.warning(
+        `No es posible cambiar la plantilla de ${lbl.treatmentArticleIndef} ${lbl.treatmentSingularLower} ya ${startedAdj}.`
+      );
       return;
     }
     const match = this.templatesService.templates().find((t) => t.tpl_uuid === tplUuid);
@@ -275,9 +287,12 @@ export class PatientStickyBarComponent {
       }
     }
 
+    const encLabels = this.templatesService.resolveTerminologyByUuid(encounter.tpl_uuid);
     this.autosaveState.set('saved');
     this.autosaveStatus.set(
-      encounter.enc_status === 'SIGNED_LOCKED' ? 'Consulta firmada' : 'Guardado previo'
+      encounter.enc_status === 'SIGNED_LOCKED'
+        ? `${encLabels.treatmentSingular} ${encLabels.treatmentSignedVerb}`
+        : 'Guardado previo'
     );
   }
 
