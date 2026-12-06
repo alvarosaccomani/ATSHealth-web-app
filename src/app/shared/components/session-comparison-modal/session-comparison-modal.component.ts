@@ -2,6 +2,7 @@ import { Component, HostListener, OnDestroy, computed, effect, inject } from '@a
 import { CommonModule, DatePipe } from '@angular/common';
 import { SessionComparisonService } from '@services/session-comparison.service';
 import { EncountersService } from '@services/encounters.service';
+import { TemplatesService } from '@services/templates.service';
 import { EncounterInterface } from '@interfaces/encounter';
 
 @Component({
@@ -14,7 +15,9 @@ import { EncounterInterface } from '@interfaces/encounter';
 export class SessionComparisonModalComponent implements OnDestroy {
   readonly comparisonService = inject(SessionComparisonService);
   readonly encountersService = inject(EncountersService);
+  readonly templatesService = inject(TemplatesService);
 
+  readonly labels = this.templatesService.activeTerminology;
   readonly isOpen = this.comparisonService.isComparisonModalOpen;
   readonly comparison = this.comparisonService.comparisonData;
   readonly history = this.encountersService.patientHistory;
