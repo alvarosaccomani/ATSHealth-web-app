@@ -95,6 +95,50 @@ export interface DynamicStageSchema {
   sections: DynamicSectionSchema[];
 }
 
+export interface TemplateTerminologyConfig {
+  encounterSingular: string;
+  encounterPlural: string;
+  encounterGender: 'f' | 'm';
+  treatmentSingular?: string;
+  treatmentPlural?: string;
+  treatmentGender?: 'm' | 'f';
+}
+
+export interface ResolvedEncounterLabels {
+  singular: string;
+  plural: string;
+  singularLower: string;
+  pluralLower: string;
+  gender: 'f' | 'm';
+  articleDef: string;                   // 'la' | 'el'
+  articleIndef: string;                 // 'una' | 'un'
+  newLabel: string;                     // 'Nueva Sesión' | 'Nueva Consulta' | 'Nuevo Control'
+  saveAction: string;                   // 'Guardar Sesión' | 'Guardar Consulta'
+  updateAction: string;                 // 'Actualizar Sesión' | 'Actualizar Consulta'
+  signAndCloseAction: string;           // 'Firmar y Cerrar Sesión' | ...
+  signedStatus: string;                 // 'Firmada' | 'Firmado'
+  loadedVerb: string;                   // 'Cargada' | 'Cargado'
+  updatedVerb: string;                  // 'actualizada' | 'actualizado'
+  savedVerb: string;                    // 'guardada' | 'guardado'
+  signedVerb: string;                   // 'firmada' | 'firmado'
+  treatmentSingular: string;            // 'Tratamiento'
+  treatmentPlural: string;              // 'Tratamientos'
+  treatmentSingularLower: string;       // 'tratamiento'
+  treatmentPluralLower: string;         // 'tratamientos'
+  treatmentGender: 'm' | 'f';           // 'm' | 'f'
+  treatmentArticleDef: string;          // 'el' | 'la'
+  treatmentArticleIndef: string;        // 'un' | 'una'
+  newTreatmentLabel: string;            // 'Nuevo Tratamiento' | 'Nueva ...'
+  saveTreatmentAction: string;          // 'Guardar Tratamiento'
+  updateTreatmentAction: string;        // 'Actualizar Tratamiento'
+  signAndCloseTreatmentAction: string;  // 'Firmar y Cerrar Tratamiento'
+  treatmentSignedStatus: string;        // 'Firmado' | 'Firmada'
+  treatmentLoadedVerb: string;          // 'Cargado' | 'Cargada'
+  treatmentUpdatedVerb: string;         // 'actualizado' | 'actualizada'
+  treatmentSavedVerb: string;           // 'guardado' | 'guardada'
+  treatmentSignedVerb: string;          // 'firmado' | 'firmada'
+}
+
 /**
  * @description Estructura canónica del esquema JSONB de una plantilla clínica dinámica.
  */
@@ -106,6 +150,7 @@ export interface DynamicTemplateSchema {
   version: string;
   icon?: string;
   description?: string;
+  terminology?: TemplateTerminologyConfig;
   stages: DynamicStageSchema[];
   extraSettings?: Record<string, any>;
 }
