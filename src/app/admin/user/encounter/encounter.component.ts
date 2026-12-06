@@ -400,7 +400,8 @@ export class EncounterComponent implements OnInit, OnDestroy {
           this.activeSex.set(bioSex);
           this.loadPatientHistory(current.pat_uuid);
         } else {
-          this.toast.info('Seleccioná un paciente para iniciar la consulta clínica.');
+          const lbl = this.templatesService.activeTerminology();
+          this.toast.info(`Seleccione un paciente para iniciar ${lbl.treatmentArticleDef} ${lbl.treatmentSingularLower}.`);
           this.router.navigate(['/admin/user/patients']);
         }
       }
@@ -1214,20 +1215,25 @@ export class EncounterComponent implements OnInit, OnDestroy {
         );
         this.activeStage.set(startStage);
 
+        const lbl = this.templatesService.activeTerminology();
+        const startedVerb = lbl.treatmentGender === 'f' ? 'iniciada' : 'iniciado';
+
         if (startStage === 3) {
           this.toast.info(
-            'Nueva sesión iniciada en Etapa 3 (Anamnesis y Examen Físico ya registrados).'
+            `${lbl.newTreatmentLabel} ${startedVerb} en Etapa 3 (Anamnesis y Examen Físico ya registrados).`
           );
         } else if (startStage === 2) {
-          this.toast.info('Nueva sesión iniciada en Etapa 2 (Anamnesis ya registrada).');
+          this.toast.info(`${lbl.newTreatmentLabel} ${startedVerb} en Etapa 2 (Anamnesis ya registrada).`);
         } else {
-          this.toast.info('Nueva sesión clínica iniciada en blanco.');
+          this.toast.info(`${lbl.newTreatmentLabel} ${startedVerb} en blanco.`);
         }
         return;
       }
 
       this.activeStage.set(1);
-      this.toast.info('Nueva sesión clínica iniciada en blanco.');
+      const lbl = this.templatesService.activeTerminology();
+      const startedVerb = lbl.treatmentGender === 'f' ? 'iniciada' : 'iniciado';
+      this.toast.info(`${lbl.newTreatmentLabel} ${startedVerb} en blanco.`);
       return;
     }
 
@@ -1265,7 +1271,8 @@ export class EncounterComponent implements OnInit, OnDestroy {
     const startStage = this.resolveStartingStage(formData, encounter.pat_uuid, encounter.enc_uuid);
     this.activeStage.set(startStage);
 
-    this.toast.info(`Cargada Sesión #${encounter.enc_number || 1}`);
+    const encLabels = this.templatesService.resolveTerminologyByUuid(tplUuid);
+    this.toast.info(`${encLabels.treatmentLoadedVerb} ${encLabels.treatmentSingular} #${encounter.enc_number || 1}`);
   }
 
   /**
@@ -1343,7 +1350,12 @@ export class EncounterComponent implements OnInit, OnDestroy {
     // Regla de inmutabilidad: no permitir editar consultas firmadas
     if (activeEnc?.enc_status === 'SIGNED_LOCKED') {
       if (!isSilent) {
-        this.toast.warning('Esta consulta ya fue firmada y bloqueada; no admite modificaciones posteriores.');
+        const lbl = this.templatesService.activeTerminology();
+        const demonstrative = lbl.treatmentGender === 'f' ? 'Esta' : 'Este';
+        const lockedVerb = lbl.treatmentGender === 'f' ? 'bloqueada' : 'bloqueado';
+        this.toast.warning(
+          `${demonstrative} ${lbl.treatmentSingularLower} ya fue ${lbl.treatmentSignedVerb} y ${lockedVerb}; no admite modificaciones posteriores.`
+        );
       }
       return;
     }
@@ -1453,17 +1465,19 @@ export class EncounterComponent implements OnInit, OnDestroy {
           }
 
           const enc = res?.data || this.encountersService.activeEncounter();
-          const sessionLabel = enc?.enc_number ? `Sesión #${enc.enc_number}` : 'Consulta';
+          const lbl = this.templatesService.activeTerminology();
+          const treatmentLabel = enc?.enc_number ? `${lbl.treatmentSingular} #${enc.enc_number}` : lbl.treatmentSingular;
+          const lockedVerb = lbl.treatmentGender === 'f' ? 'bloqueada' : 'bloqueado';
           const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
           if (isCompleted) {
-            this.stickyBar()?.setSavedStatus('Consulta firmada', 'saved');
-            this.toast.success(`¡${sessionLabel} firmada y bloqueada con éxito!`);
+            this.stickyBar()?.setSavedStatus(`${lbl.treatmentSingular} ${lbl.treatmentSignedVerb}`, 'saved');
+            this.toast.success(`¡${treatmentLabel} ${lbl.treatmentSignedVerb} y ${lockedVerb} con éxito!`);
           } else if (isSilent) {
             this.stickyBar()?.setSavedStatus(`Borrador al día (${nowTime})`, 'saved');
           } else {
-            this.stickyBar()?.setSavedStatus(`${sessionLabel} actualizada`, 'saved');
-            this.toast.success(`¡${sessionLabel} actualizada correctamente!`);
+            this.stickyBar()?.setSavedStatus(`${treatmentLabel} ${lbl.treatmentUpdatedVerb}`, 'saved');
+            this.toast.success(`¡${treatmentLabel} ${lbl.treatmentUpdatedVerb} correctamente!`);
           }
 
           if (activePat.pat_uuid) {
@@ -1475,7 +1489,8 @@ export class EncounterComponent implements OnInit, OnDestroy {
             this.stickyBar()?.setSavedStatus('Guardado en caché local', 'offline');
           } else {
             this.stickyBar()?.setSavedStatus('Error al actualizar', 'idle');
-            const msg = err?.error?.message || err?.message || 'Error al actualizar la consulta.';
+            const lbl = this.templatesService.activeTerminology();
+            const msg = err?.error?.message || err?.message || `Error al actualizar ${lbl.treatmentArticleDef} ${lbl.treatmentSingularLower}.`;
             this.toast.error(msg);
           }
         },
@@ -1487,8 +1502,11 @@ export class EncounterComponent implements OnInit, OnDestroy {
     const existingOpenSession = this.encountersService.openSession();
     if (existingOpenSession && existingOpenSession.enc_uuid !== activeEnc?.enc_uuid) {
       if (!isSilent) {
+        const openLabels = this.templatesService.resolveTerminologyByUuid(existingOpenSession.tpl_uuid);
+        const openAdj = openLabels.treatmentGender === 'f' ? 'abierta' : 'abierto';
+        const multAdj = openLabels.treatmentGender === 'f' ? 'simultáneas' : 'simultáneos';
         this.toast.warning(
-          `El paciente ya tiene la Sesión #${existingOpenSession.enc_number} en curso. No se pueden abrir múltiples sesiones simultáneas; se cargó la sesión abierta.`
+          `El paciente ya tiene ${openLabels.treatmentArticleDef} ${openLabels.treatmentSingular} #${existingOpenSession.enc_number} en curso. No se pueden abrir múltiples ${openLabels.treatmentPluralLower} ${multAdj}; se cargó ${openLabels.treatmentArticleDef} ${openLabels.treatmentSingularLower} ${openAdj}.`
         );
       }
       this.loadEncounter(existingOpenSession);
@@ -1521,17 +1539,19 @@ export class EncounterComponent implements OnInit, OnDestroy {
           this.encountersService.selectEncounter(res.data);
         }
         const enc = res?.data || this.encountersService.activeEncounter();
-        const sessionLabel = enc?.enc_number ? `Sesión #${enc.enc_number}` : 'Consulta';
+        const lbl = this.templatesService.activeTerminology();
+        const treatmentLabel = enc?.enc_number ? `${lbl.treatmentSingular} #${enc.enc_number}` : lbl.treatmentSingular;
+        const finishedVerb = lbl.treatmentGender === 'f' ? 'finalizada' : 'finalizado';
         const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
         if (isCompleted) {
-          this.stickyBar()?.setSavedStatus('Consulta firmada', 'saved');
-          this.toast.success(`¡${sessionLabel} finalizada y firmada con éxito!`);
+          this.stickyBar()?.setSavedStatus(`${lbl.treatmentSingular} ${lbl.treatmentSignedVerb}`, 'saved');
+          this.toast.success(`¡${treatmentLabel} ${finishedVerb} y ${lbl.treatmentSignedVerb} con éxito!`);
         } else if (isSilent) {
           this.stickyBar()?.setSavedStatus(`Borrador al día (${nowTime})`, 'saved');
         } else {
-          this.stickyBar()?.setSavedStatus(`${sessionLabel} guardada`, 'saved');
-          this.toast.success(`¡${sessionLabel} guardada correctamente!`);
+          this.stickyBar()?.setSavedStatus(`${treatmentLabel} ${lbl.treatmentSavedVerb}`, 'saved');
+          this.toast.success(`¡${treatmentLabel} ${lbl.treatmentSavedVerb} correctamente!`);
         }
 
         if (activePat.pat_uuid) {
@@ -1543,7 +1563,8 @@ export class EncounterComponent implements OnInit, OnDestroy {
           this.stickyBar()?.setSavedStatus('Guardado en caché local', 'offline');
         } else {
           this.stickyBar()?.setSavedStatus('Error al guardar', 'idle');
-          const msg = err?.error?.message || err?.message || 'Error al guardar la consulta.';
+          const lbl = this.templatesService.activeTerminology();
+          const msg = err?.error?.message || err?.message || `Error al guardar ${lbl.treatmentArticleDef} ${lbl.treatmentSingularLower}.`;
           this.toast.error(msg);
         }
       },
@@ -1584,12 +1605,18 @@ export class EncounterComponent implements OnInit, OnDestroy {
 
   confirmSignFromClosureStage(): void {
     const activeEnc = this.encountersService.activeEncounter();
+    const lbl = this.templatesService.activeTerminology();
     if (!activeEnc?.enc_uuid) {
-      this.toast.warning('Primero debe guardar el borrador de la consulta antes de poder firmarla.');
+      const ofArticle = lbl.treatmentGender === 'f' ? 'de la' : 'del';
+      const pronoun = lbl.treatmentGender === 'f' ? 'la' : 'lo';
+      this.toast.warning(
+        `Primero debe guardar el borrador ${ofArticle} ${lbl.treatmentSingularLower} antes de poder firmar${pronoun}.`
+      );
       return;
     }
     if (activeEnc.enc_status === 'SIGNED_LOCKED') {
-      this.toast.info('La consulta ya se encuentra firmada.');
+      const capArticle = lbl.treatmentArticleDef.charAt(0).toUpperCase() + lbl.treatmentArticleDef.slice(1);
+      this.toast.info(`${capArticle} ${lbl.treatmentSingularLower} ya se encuentra ${lbl.treatmentSignedVerb}.`);
       return;
     }
 
