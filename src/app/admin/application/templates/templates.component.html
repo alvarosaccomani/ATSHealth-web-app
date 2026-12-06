@@ -123,9 +123,9 @@
                 </p>
               </div>
               <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-100 dark:border-darkBg-700">
-                <p class="text-[10px] text-slate-400 font-medium">Motor de Datos</p>
-                <p class="font-bold text-slate-800 dark:text-white mt-0.5">
-                  JSONB Schema
+                <p class="text-[10px] text-slate-400 font-medium">Terminología</p>
+                <p class="font-bold text-slate-800 dark:text-white mt-0.5 truncate" [title]="getTemplateTerminologyLabel(tpl)">
+                  {{ getTemplateTerminologyLabel(tpl) }}
                 </p>
               </div>
             </div>
@@ -282,7 +282,7 @@
             <div class="sm:col-span-3 flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
               <div>
                 <p class="text-xs font-bold text-slate-800 dark:text-white">Estado Operativo</p>
-                <p class="text-[11px] text-slate-400">Disponible para asociar a consultas clínicas</p>
+                <p class="text-[11px] text-slate-400">Disponible para asociar a atenciones clínicas</p>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input
@@ -292,6 +292,172 @@
                   class="sr-only peer">
                 <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-darkBg-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-600"></div>
               </label>
+            </div>
+          </div>
+
+          <!-- Terminología de Atención / Especialidad (2 Niveles: Contenedor + Contenido) -->
+          <div class="p-4 rounded-2xl bg-slate-50/80 dark:bg-darkBg-800/70 border border-slate-200 dark:border-darkBg-700 space-y-3.5 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-800/70 flex items-center justify-center text-xs shrink-0">
+                <i class="fa-solid fa-language"></i>
+              </span>
+              <div>
+                <h3 class="text-xs font-bold text-slate-800 dark:text-white">
+                  Terminología Clínica en Dos Niveles
+                </h3>
+                <p class="text-[11px] text-slate-400">
+                  Separa el nombre del episodio/ciclo contenedor del nombre de cada registro en la Bitácora de Etapa 3.
+                </p>
+              </div>
+            </div>
+
+            <!-- Sub-bloque 1: Contenedor (Select superior / HC / Cierre) -->
+            <div class="p-3.5 rounded-xl bg-white dark:bg-darkBg-800 border border-slate-200/90 dark:border-darkBg-700 space-y-2.5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-brand-50 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+                    Nivel 1
+                  </span>
+                  <div>
+                    <p class="text-xs font-bold text-slate-800 dark:text-white">
+                      Contenedor (Select superior / HC / Cierre)
+                    </p>
+                    <p class="text-[10px] text-slate-400">
+                      Barra superior, historial del paciente, comparativa y firma de cierre.
+                    </p>
+                  </div>
+                </div>
+
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-50 dark:bg-brand-950/70 text-brand-800 dark:text-brand-200 border border-brand-200 dark:border-brand-800 self-start sm:self-auto">
+                  <i class="fa-solid fa-eye text-[10px]"></i>
+                  <span>{{ terminologyPreview().treatmentSingular }} #1 • + {{ terminologyPreview().newTreatmentLabel }} • {{ terminologyPreview().treatmentSignedStatus }}</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Contenedor Singular
+                  </label>
+                  <input
+                    type="text"
+                    [value]="termTreatmentSingular()"
+                    (input)="onTermTreatmentInput($any($event.target).value)"
+                    placeholder="Ej: Tratamiento"
+                    class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/60 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none font-semibold">
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Contenedor Plural
+                  </label>
+                  <input
+                    type="text"
+                    [value]="termTreatmentPlural()"
+                    (input)="onTermTreatmentPluralInput($any($event.target).value)"
+                    placeholder="Ej: Tratamientos"
+                    class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/60 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none font-semibold">
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Género
+                  </label>
+                  <select
+                    [value]="termTreatmentGender()"
+                    (change)="onTermTreatmentGenderChange($any($event.target).value)"
+                    class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/60 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none font-semibold">
+                    <option value="m">Masculino (el / un)</option>
+                    <option value="f">Femenino (la / una)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-bloque 2: Contenido (Bitácora de Etapa 3) -->
+            <div class="p-3.5 rounded-xl bg-white dark:bg-darkBg-800 border border-slate-200/90 dark:border-darkBg-700 space-y-2.5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                    Nivel 2
+                  </span>
+                  <div>
+                    <p class="text-xs font-bold text-slate-800 dark:text-white">
+                      Contenido (Bitácora de Etapa 3)
+                    </p>
+                    <p class="text-[10px] text-slate-400">
+                      Cada apunte o visita individual dentro de la bitácora del episodio.
+                    </p>
+                  </div>
+                </div>
+
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800 self-start sm:self-auto">
+                  <i class="fa-solid fa-eye text-[10px]"></i>
+                  <span>{{ terminologyPreview().singular }} #1 • + {{ terminologyPreview().newLabel }} • Guardar Apunte de {{ terminologyPreview().singular }}</span>
+                </span>
+              </div>
+
+              <!-- Botones rápidos de presets -->
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Presets:</span>
+                @for (preset of terminologyPresets; track preset.key) {
+                  <button
+                    type="button"
+                    (click)="applyTerminologyPreset(preset)"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer"
+                    [class.bg-brand-600]="isTerminologyPresetActive(preset)"
+                    [class.text-white]="isTerminologyPresetActive(preset)"
+                    [class.border-brand-600]="isTerminologyPresetActive(preset)"
+                    [class.bg-slate-50]="!isTerminologyPresetActive(preset)"
+                    [class.dark:bg-darkBg-750]="!isTerminologyPresetActive(preset)"
+                    [class.text-slate-700]="!isTerminologyPresetActive(preset)"
+                    [class.dark:text-slate-300]="!isTerminologyPresetActive(preset)"
+                    [class.border-slate-200]="!isTerminologyPresetActive(preset)"
+                    [class.dark:border-darkBg-600]="!isTerminologyPresetActive(preset)"
+                    [class.hover:border-brand-400]="!isTerminologyPresetActive(preset)">
+                    {{ preset.label }}
+                  </button>
+                }
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Contenido Singular
+                  </label>
+                  <input
+                    type="text"
+                    [value]="termSingular()"
+                    (input)="onTermSingularInput($any($event.target).value)"
+                    placeholder="Ej: Atención"
+                    class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/60 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none font-semibold">
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Contenido Plural
+                  </label>
+                  <input
+                    type="text"
+                    [value]="termPlural()"
+                    (input)="onTermPluralInput($any($event.target).value)"
+                    placeholder="Ej: Atenciones"
+                    class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/60 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none font-semibold">
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Género
+                  </label>
+                  <select
+                    [value]="termGender()"
+                    (change)="onTermGenderChange($any($event.target).value)"
+                    class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50/60 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none font-semibold">
+                    <option value="f">Femenino (la / una)</option>
+                    <option value="m">Masculino (el / un)</option>
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
 

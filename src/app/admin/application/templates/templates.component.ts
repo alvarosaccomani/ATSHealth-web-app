@@ -1,18 +1,21 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { TemplatesService } from '@services/templates.service';
+import {
+  TERMINOLOGY_PRESETS,
+  TemplatesService,
+  TerminologyPresetOption,
+} from '@services/templates.service';
 import { CompanyItemsService } from '@services/company-items.service';
 import { CompanyContextService } from '@services/company-context.service';
 import { ToastService } from '@services/toast.service';
 import { TemplateCreateInput, TemplateInterface, TemplateUpdateInput } from '@interfaces/template';
-import { CompanyItemInterface } from '@interfaces/company-item';
+import { TemplateTerminologyConfig } from '@interfaces/dynamic-form';
 
 @Component({
   selector: 'app-templates',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DatePipe],
+  imports: [CommonModule, FormsModule],
   templateUrl: './templates.component.html',
   styleUrl: './templates.component.scss',
   host: {
@@ -45,6 +48,26 @@ export class TemplatesComponent implements OnInit {
   readonly selectedCmpItmUuid = signal<string>('');
   readonly schemaJsonText = signal<string>('');
   readonly jsonError = signal<string | null>(null);
+
+  // Encounter Terminology Configuration (Container + Content)
+  readonly terminologyPresets = TERMINOLOGY_PRESETS;
+  readonly termTreatmentSingular = signal<string>('Tratamiento');
+  readonly termTreatmentPlural = signal<string>('Tratamientos');
+  readonly termTreatmentGender = signal<'m' | 'f'>('m');
+  readonly termSingular = signal<string>('Consulta');
+  readonly termPlural = signal<string>('Consultas');
+  readonly termGender = signal<'f' | 'm'>('f');
+
+  readonly terminologyPreview = computed(() =>
+    this.templatesService.buildResolvedTerminology({
+      encounterSingular: this.termSingular(),
+      encounterPlural: this.termPlural(),
+      encounterGender: this.termGender(),
+      treatmentSingular: this.termTreatmentSingular(),
+      treatmentPlural: this.termTreatmentPlural(),
+      treatmentGender: this.termTreatmentGender(),
+    })
+  );
 
   // Computed Inspector & Selection
   readonly selectedCompanyItem = computed(() => {
@@ -107,6 +130,7 @@ export class TemplatesComponent implements OnInit {
     this.tplCode.set(preset.code);
     this.tplVersion.set(preset.version);
     this.tplIsActive.set(true);
+    this.hydrateTerminology({ tpl_code: preset.code, tpl_schema: preset.schema });
 
     if (!this.selectedCmpItmUuid() && this.companyItems().length > 0) {
       this.selectedCmpItmUuid.set(this.companyItems()[0].cmpitm_uuid);
@@ -124,6 +148,7 @@ export class TemplatesComponent implements OnInit {
     this.tplCode.set(tpl.tpl_code);
     this.tplVersion.set(tpl.tpl_version || '1.0.0');
     this.tplIsActive.set(tpl.tpl_isactive);
+    this.hydrateTerminology(tpl);
 
     if (tpl.cmpitm_uuid) {
       this.selectedCmpItmUuid.set(tpl.cmpitm_uuid);
@@ -148,9 +173,98 @@ export class TemplatesComponent implements OnInit {
     this.tplName.set(preset.name);
     this.tplCode.set(preset.code);
     this.tplVersion.set(preset.version);
+    this.hydrateTerminology({ tpl_code: preset.code, tpl_schema: preset.schema });
     this.schemaJsonText.set(JSON.stringify(preset.schema, null, 2));
     this.jsonError.set(null);
     this.toast.info(`Cargado esquema base: ${preset.name}`);
+  }
+
+  applyTerminologyPreset(preset: TerminologyPresetOption): void {
+    this.termSingular.set(preset.encounterSingular);
+    this.termPlural.set(preset.encounterPlural);
+    this.termGender.set(preset.encounterGender);
+    this.syncTerminologyIntoJson();
+  }
+
+  isTerminologyPresetActive(preset: TerminologyPresetOption): boolean {
+    return (
+      this.termSingular().trim().toLowerCase() === preset.encounterSingular.toLowerCase() &&
+      this.termPlural().trim().toLowerCase() === preset.encounterPlural.toLowerCase() &&
+      this.termGender() === preset.encounterGender
+    );
+  }
+
+  onTermSingularInput(value: string): void {
+    this.termSingular.set(value);
+    this.syncTerminologyIntoJson();
+  }
+
+  onTermPluralInput(value: string): void {
+    this.termPlural.set(value);
+    this.syncTerminologyIntoJson();
+  }
+
+  onTermGenderChange(value: string): void {
+    this.termGender.set(value === 'm' ? 'm' : 'f');
+    this.syncTerminologyIntoJson();
+  }
+
+  onTermTreatmentInput(value: string): void {
+    this.termTreatmentSingular.set(value);
+    this.syncTerminologyIntoJson();
+  }
+
+  onTermTreatmentPluralInput(value: string): void {
+    this.termTreatmentPlural.set(value);
+    this.syncTerminologyIntoJson();
+  }
+
+  onTermTreatmentGenderChange(value: string): void {
+    this.termTreatmentGender.set(value === 'f' ? 'f' : 'm');
+    this.syncTerminologyIntoJson();
+  }
+
+  getTemplateTerminologyLabel(tpl: TemplateInterface): string {
+    const resolved = this.templatesService.resolveTerminology(tpl);
+    return `${resolved.treatmentSingular} → ${resolved.singular}`;
+  }
+
+  private hydrateTerminology(tpl: Pick<TemplateInterface, 'tpl_code' | 'tpl_schema'>): void {
+    const resolved = this.templatesService.resolveTerminology(tpl as TemplateInterface);
+    this.termSingular.set(resolved.singular);
+    this.termPlural.set(resolved.plural);
+    this.termGender.set(resolved.gender);
+    this.termTreatmentSingular.set(resolved.treatmentSingular);
+    this.termTreatmentPlural.set(resolved.treatmentPlural);
+    this.termTreatmentGender.set(resolved.treatmentGender);
+  }
+
+  private buildTerminologyConfig(): TemplateTerminologyConfig {
+    const resolved = this.terminologyPreview();
+    return {
+      encounterSingular: resolved.singular,
+      encounterPlural: resolved.plural,
+      encounterGender: resolved.gender,
+      treatmentSingular: resolved.treatmentSingular,
+      treatmentPlural: resolved.treatmentPlural,
+      treatmentGender: resolved.treatmentGender,
+    };
+  }
+
+  private syncTerminologyIntoJson(): void {
+    try {
+      const parsed = JSON.parse(this.schemaJsonText());
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const updated = {
+          ...parsed,
+          terminology: this.buildTerminologyConfig(),
+        };
+        this.schemaJsonText.set(JSON.stringify(updated, null, 2));
+        this.jsonError.set(null);
+      }
+    } catch {
+      // Keep current invalid JSON untouched until user fixes syntax; terminology will still be injected on save.
+    }
   }
 
   formatJson(): void {
@@ -167,8 +281,11 @@ export class TemplatesComponent implements OnInit {
   onJsonInput(text: string): void {
     this.schemaJsonText.set(text);
     try {
-      JSON.parse(text);
+      const parsed = JSON.parse(text);
       this.jsonError.set(null);
+      if (parsed && typeof parsed === 'object' && parsed['terminology'] && typeof parsed['terminology'] === 'object') {
+        this.hydrateTerminology({ tpl_code: this.tplCode(), tpl_schema: parsed });
+      }
     } catch (e: any) {
       this.jsonError.set(`Error de sintaxis: ${e.message}`);
     }
@@ -217,6 +334,11 @@ export class TemplatesComponent implements OnInit {
       this.toast.error('Corrige los errores de sintaxis en el JSON antes de guardar.');
       return;
     }
+
+    parsedSchema = {
+      ...parsedSchema,
+      terminology: this.buildTerminologyConfig(),
+    };
 
     const currentEditing = this.editingTemplate();
 
