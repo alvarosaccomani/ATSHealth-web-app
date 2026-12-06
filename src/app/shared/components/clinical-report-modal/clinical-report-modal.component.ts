@@ -16,6 +16,7 @@ export class ClinicalReportModalComponent implements OnDestroy {
   readonly reportService = inject(ClinicalReportService);
   readonly templatesService = inject(TemplatesService);
 
+  readonly labels = this.templatesService.activeTerminology;
   readonly isOpen = this.reportService.isReportModalOpen;
   readonly report = this.reportService.activeReportData;
 

@@ -13,7 +13,7 @@
               Informe Clínico & Epicrisis
             </h3>
             <p class="text-[10px] text-slate-400">
-              Sesión #{{ report()?.metadata?.sessionNumber }} • {{ report()?.patient?.fullName }}
+              {{ labels().treatmentSingular }} #{{ report()?.metadata?.sessionNumber }} • {{ report()?.patient?.fullName }}
             </p>
           </div>
         </div>
@@ -72,11 +72,11 @@
               @if (report()?.metadata?.status === 'SIGNED_LOCKED') {
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 print:border print:border-emerald-700 print:text-emerald-900">
                   <i class="fa-solid fa-lock text-[10px]"></i>
-                  <span>FIRMADA & BLOQUEADA</span>
+                  <span>{{ labels().treatmentSignedStatus.toUpperCase() }} & {{ labels().treatmentGender === 'f' ? 'BLOQUEADA' : 'BLOQUEADO' }}</span>
                 </span>
                 @if (report()?.metadata?.signedAt) {
                   <p class="text-[10px] text-slate-400 dark:text-slate-400 mt-1">
-                    Firmada: {{ report()?.metadata?.signedAt | date:'dd/MM/yyyy HH:mm' }}
+                    {{ labels().treatmentSignedStatus }}: {{ report()?.metadata?.signedAt | date:'dd/MM/yyyy HH:mm' }}
                   </p>
                 }
               } @else {
@@ -135,9 +135,9 @@
           <!-- 3. Metadatos de la Atención & Plantilla Inmutable -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl border border-dashed border-slate-200 dark:border-darkBg-700 text-xs">
             <div>
-              <span class="text-[10px] text-slate-400 uppercase font-bold block">Sesión</span>
+              <span class="text-[10px] text-slate-400 uppercase font-bold block">{{ labels().treatmentSingular }}</span>
               <span class="font-bold text-brand-600 dark:text-brand-400 print:text-black">
-                Sesión #{{ report()?.metadata?.sessionNumber }}
+                {{ labels().treatmentSingular }} #{{ report()?.metadata?.sessionNumber }}
               </span>
             </div>
             <div>
@@ -290,12 +290,12 @@
             <div class="space-y-2 pt-2">
               <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider print:text-black flex items-center gap-1.5 border-b border-slate-200 dark:border-darkBg-700 pb-1.5">
                 <i class="fa-solid fa-clipboard-list text-brand-600 dark:text-brand-400 print:text-black text-xs"></i>
-                <span>Bitácora de Sesión #{{ report()?.formData?.['treatment_plan']?.currentSession?.number || report()?.metadata?.sessionNumber }}</span>
+                <span>Bitácora de {{ labels().singular }} #{{ report()?.formData?.['treatment_plan']?.currentSession?.number || report()?.metadata?.sessionNumber }}</span>
               </h4>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
                   <span class="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                    <i class="fa-solid fa-check text-emerald-600 mr-1"></i>Lo trabajado en esta sesión:
+                    <i class="fa-solid fa-check text-emerald-600 mr-1"></i>Lo trabajado en {{ labels().gender === 'm' ? 'este' : 'esta' }} {{ labels().singularLower }}:
                   </span>
                   <p class="whitespace-pre-line text-slate-700 dark:text-slate-300">
                     {{ report()?.formData?.['treatment_plan']?.currentSession?.workedInSession || 'Sin anotaciones' }}
