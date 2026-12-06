@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { SessionComparisonService } from '@services/session-comparison.service';
+import { TemplatesService } from '@services/templates.service';
 import {
   EncounterStageContract,
   EncounterTreatmentPayloadItem,
@@ -42,6 +43,8 @@ function getTodayIsoDate(): string {
 export class Stage3TreatmentPlanComponent implements EncounterStageContract<TreatmentPlanFormData> {
   readonly isReadonly = input<boolean>(false);
   readonly sessionComparisonService = inject(SessionComparisonService);
+  private readonly templatesService = inject(TemplatesService);
+  readonly labels = this.templatesService.activeTerminology;
   readonly prevStage = output<number>();
   readonly nextStage = output<number>();
 
