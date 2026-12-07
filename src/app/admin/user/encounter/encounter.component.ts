@@ -1482,6 +1482,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
 
           if (activePat.pat_uuid) {
             this.refreshPatientHistorySilently(activePat.pat_uuid);
+            if (isCompleted && activePat.pat_active !== false) {
+              this.patientsService.setPatientActive(activePat.pat_uuid, false).subscribe({ error: () => {} });
+            }
           }
         },
         error: (err) => {
@@ -1556,6 +1559,11 @@ export class EncounterComponent implements OnInit, OnDestroy {
 
         if (activePat.pat_uuid) {
           this.refreshPatientHistorySilently(activePat.pat_uuid);
+          if (isCompleted && activePat.pat_active !== false) {
+            this.patientsService.setPatientActive(activePat.pat_uuid, false).subscribe({ error: () => {} });
+          } else if (!isCompleted && activePat.pat_active === false) {
+            this.patientsService.setPatientActive(activePat.pat_uuid, true).subscribe({ error: () => {} });
+          }
         }
       },
       error: (err) => {
