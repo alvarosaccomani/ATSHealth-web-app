@@ -140,12 +140,20 @@ export class PatientsListComponent implements OnInit {
 
   toggleActive(patient: PatientInterface, event: Event): void {
     event.stopPropagation();
-    this.patientsService.togglePatientStatus(patient.pat_uuid);
-    const updatedStatus = !patient.pat_active;
-    this.toast.info(
-      `Paciente ${patient.pat_firstname} ${patient.pat_lastname} marcado como ${
-        updatedStatus ? 'Activo' : 'Inactivo'
-      }`
-    );
+    const nextStatus = !patient.pat_active;
+    this.patientsService.setPatientActive(patient.pat_uuid, nextStatus).subscribe({
+      next: () => {
+        this.toast.info(
+          `Paciente ${patient.pat_firstname} ${patient.pat_lastname} marcado como ${
+            nextStatus ? 'Activo' : 'Inactivo'
+          }`
+        );
+      },
+      error: () => {
+        this.toast.error(
+          `No se pudo actualizar el estado de ${patient.pat_firstname} ${patient.pat_lastname}`
+        );
+      },
+    });
   }
 }
