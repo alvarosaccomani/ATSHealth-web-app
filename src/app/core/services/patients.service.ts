@@ -262,6 +262,33 @@ export class PatientsService {
   }
 
   /**
+   * @description Actualiza el estado activo/inactivo de un paciente en la API y sincroniza las señales locales.
+   *
+   * @param pat_uuid Identificador del paciente.
+   * @param pat_active Nuevo estado activo/inactivo.
+   * @returns Observable con el resultado del paciente actualizado.
+   */
+  public setPatientActive(
+    pat_uuid: string,
+    pat_active: boolean
+  ): Observable<PatientSingleResult> {
+    return this.updatePatient(pat_uuid, { pat_active }).pipe(
+      tap(() => {
+        const updatedAt = new Date();
+        this.patients.update((list) =>
+          list.map((p) =>
+            p.pat_uuid === pat_uuid ? { ...p, pat_active, pat_updatedat: updatedAt } : p
+          )
+        );
+        const currentActive = this.activePatient();
+        if (currentActive?.pat_uuid === pat_uuid) {
+          this.activePatient.set({ ...currentActive, pat_active, pat_updatedat: updatedAt });
+        }
+      })
+    );
+  }
+
+  /**
    * @description Alterna el estado activo/inactivo de un paciente.
    *
    * @param uuid Identificador único del paciente.
