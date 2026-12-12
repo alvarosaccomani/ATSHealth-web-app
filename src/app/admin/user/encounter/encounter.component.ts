@@ -842,7 +842,8 @@ export class EncounterComponent implements OnInit, OnDestroy {
       ((data.perfect.power !== null && data.perfect.power !== undefined) ||
         (data.perfect.endurance !== null && data.perfect.endurance !== undefined) ||
         (data.perfect.repetitions !== null && data.perfect.repetitions !== undefined) ||
-        (data.perfect.fast !== null && data.perfect.fast !== undefined))
+        (data.perfect.fast !== null && data.perfect.fast !== undefined) ||
+        this.hasNonEmptyText(data.perfect.observations))
     ) {
       return true;
     }
