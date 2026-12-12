@@ -5,6 +5,7 @@ import {
   AnamnesisComorbidities,
   AnamnesisFormData,
   EncounterStageContract,
+  IciqEntry,
 } from '@interfaces/encounter';
 
 export interface BristolItem {
@@ -226,11 +227,67 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
   }
 
   // Card D: ICIQ-UI SF Questionnaire
+  readonly iciqEntries = signal<IciqEntry[]>([]);
+  readonly iciqDate = signal<string>(new Date().toISOString().split('T')[0]);
+  readonly iciqLabel = signal<string>('');
+  readonly activeIciqId = signal<string | null>(null);
   readonly iciqFreq = signal<number>(0);
   readonly iciqVol = signal<number>(0);
   readonly iciqImpact = signal<number>(0);
 
   readonly iciqScore = computed(() => this.iciqFreq() + this.iciqVol() + this.iciqImpact());
+
+  saveCurrentIciqEntry(): void {
+    if (this.isReadonly()) return;
+    const currentId = this.activeIciqId();
+    const id = currentId ?? `iciq-${Date.now()}`;
+    const trimmedLabel = this.iciqLabel().trim();
+    const entry: IciqEntry = {
+      id,
+      date: this.iciqDate() || new Date().toISOString().split('T')[0],
+      ...(trimmedLabel ? { label: trimmedLabel } : {}),
+      freq: this.iciqFreq(),
+      vol: this.iciqVol(),
+      impact: this.iciqImpact(),
+      score: this.iciqScore(),
+      severity: this.iciqSeverity().label,
+    };
+
+    if (currentId) {
+      this.iciqEntries.update((list) => list.map((item) => (item.id === currentId ? entry : item)));
+    } else {
+      this.iciqEntries.update((list) => [entry, ...list]);
+    }
+    this.activeIciqId.set(id);
+  }
+
+  startNewIciqEntry(): void {
+    if (this.isReadonly()) return;
+    this.activeIciqId.set(null);
+    this.iciqDate.set(new Date().toISOString().split('T')[0]);
+    this.iciqLabel.set('');
+    this.iciqFreq.set(0);
+    this.iciqVol.set(0);
+    this.iciqImpact.set(0);
+  }
+
+  loadIciqEntry(entry: IciqEntry): void {
+    this.activeIciqId.set(entry.id);
+    this.iciqDate.set(entry.date);
+    this.iciqLabel.set(entry.label || '');
+    this.iciqFreq.set(entry.freq);
+    this.iciqVol.set(entry.vol);
+    this.iciqImpact.set(entry.impact);
+  }
+
+  removeIciqEntry(id: string, event?: Event): void {
+    event?.stopPropagation();
+    if (this.isReadonly()) return;
+    this.iciqEntries.update((list) => list.filter((item) => item.id !== id));
+    if (this.activeIciqId() === id) {
+      this.startNewIciqEntry();
+    }
+  }
 
   readonly iciqSeverity = computed(() => {
     const score = this.iciqScore();
@@ -498,6 +555,10 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
     this.malePadTest24h.set('');
     this.maleNihCpsiScore.set('');
 
+    this.iciqEntries.set([]);
+    this.iciqDate.set(new Date().toISOString().split('T')[0]);
+    this.iciqLabel.set('');
+    this.activeIciqId.set(null);
     this.iciqFreq.set(0);
     this.iciqVol.set(0);
     this.iciqImpact.set(0);
@@ -576,6 +637,7 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
         impact: this.iciqImpact(),
         score: this.iciqScore(),
         severity: this.iciqSeverity().label,
+        entries: this.iciqEntries(),
       },
       bristol: {
         selectedType: this.selectedBristol(),
@@ -759,9 +821,46 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
 
     const iciq = record['iciq'] as Record<string, any> | undefined;
     if (iciq && typeof iciq === 'object') {
-      if (typeof iciq['freq'] === 'number') this.iciqFreq.set(iciq['freq']);
-      if (typeof iciq['vol'] === 'number') this.iciqVol.set(iciq['vol']);
-      if (typeof iciq['impact'] === 'number') this.iciqImpact.set(iciq['impact']);
+      const freq = typeof iciq['freq'] === 'number' ? iciq['freq'] : 0;
+      const vol = typeof iciq['vol'] === 'number' ? iciq['vol'] : 0;
+      const impact = typeof iciq['impact'] === 'number' ? iciq['impact'] : 0;
+      this.iciqFreq.set(freq);
+      this.iciqVol.set(vol);
+      this.iciqImpact.set(impact);
+
+      if (Array.isArray(iciq['entries'])) {
+        const entries: IciqEntry[] = iciq['entries']
+          .filter((item): item is Record<string, any> => !!item && typeof item === 'object')
+          .map((item, idx) => ({
+            id: typeof item['id'] === 'string' ? item['id'] : `iciq-${idx}`,
+            date: typeof item['date'] === 'string' ? item['date'] : new Date().toISOString().split('T')[0],
+            ...(typeof item['label'] === 'string' && item['label'] ? { label: item['label'] } : {}),
+            freq: typeof item['freq'] === 'number' ? item['freq'] : 0,
+            vol: typeof item['vol'] === 'number' ? item['vol'] : 0,
+            impact: typeof item['impact'] === 'number' ? item['impact'] : 0,
+            score: typeof item['score'] === 'number' ? item['score'] : 0,
+            severity: typeof item['severity'] === 'string' ? item['severity'] : 'Sin Incontinencia',
+          }));
+        this.iciqEntries.set(entries);
+        if (entries.length > 0 && freq === 0 && vol === 0 && impact === 0) {
+          this.loadIciqEntry(entries[0]);
+        }
+      } else if (freq > 0 || vol > 0 || impact > 0) {
+        const legacyScore = typeof iciq['score'] === 'number' ? iciq['score'] : freq + vol + impact;
+        const legacySeverity = typeof iciq['severity'] === 'string' ? iciq['severity'] : this.iciqSeverity().label;
+        const legacyEntry: IciqEntry = {
+          id: 'iciq-legacy',
+          date: new Date().toISOString().split('T')[0],
+          label: 'Registro previo',
+          freq,
+          vol,
+          impact,
+          score: legacyScore,
+          severity: legacySeverity,
+        };
+        this.iciqEntries.set([legacyEntry]);
+        this.activeIciqId.set(legacyEntry.id);
+      }
     }
 
     const bristol = record['bristol'] as Record<string, any> | undefined;
