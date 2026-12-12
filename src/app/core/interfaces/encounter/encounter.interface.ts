@@ -143,6 +143,7 @@ export interface PhysicalExamFormData {
     repetitions: number | null;
     fast: number | null;
     summary: string;
+    observations?: string;
   };
   prolapse?: {
     present: boolean;
