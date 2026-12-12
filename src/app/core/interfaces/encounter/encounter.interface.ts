@@ -57,6 +57,17 @@ export interface AnamnesisBowelFunction {
   analIncontinence: string;
 }
 
+export interface IciqEntry {
+  id: string;
+  date: string;
+  label?: string;
+  freq: number;
+  vol: number;
+  impact: number;
+  score: number;
+  severity: string;
+}
+
 export interface AnamnesisFormData {
   comorbidities?: AnamnesisComorbidities;
   medication?: string;
@@ -87,6 +98,7 @@ export interface AnamnesisFormData {
     impact: number;
     score: number;
     severity: string;
+    entries?: IciqEntry[];
   };
   bristol?: {
     selectedType: number | null;
