@@ -162,6 +162,7 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
   readonly perfectE = signal<number | null>(null);
   readonly perfectR = signal<number | null>(null);
   readonly perfectF = signal<number | null>(null);
+  readonly perfectObservations = signal<string>('');
 
   readonly perfectSummary = computed(() => {
     const p = this.perfectP();
@@ -266,6 +267,7 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
     this.perfectE.set(null);
     this.perfectR.set(null);
     this.perfectF.set(null);
+    this.perfectObservations.set('');
 
     this.hasProlapse.set(false);
     this.popqAnterior.set(DEFAULT_POPQ_STAGE_0);
@@ -299,6 +301,7 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
         repetitions: this.perfectR(),
         fast: this.perfectF(),
         summary: this.perfectSummary(),
+        observations: this.perfectObservations(),
       },
       prolapse: {
         present: hasProlapse,
@@ -382,6 +385,9 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
         this.perfectF.set(perfect['fast']);
       } else if (perfect['fast'] === null) {
         this.perfectF.set(null);
+      }
+      if (typeof perfect['observations'] === 'string') {
+        this.perfectObservations.set(perfect['observations']);
       }
     }
 
