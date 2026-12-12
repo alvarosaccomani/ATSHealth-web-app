@@ -264,7 +264,6 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
     this.currentSessionNumber.set(log.sessionNumber);
     this.currentSessionDate.set(log.date);
     this.workedInSession.set(log.workedInSession);
-    this.nextSessionPlan.set(log.nextSessionPlan);
     this.patientTolerance.set(log.patientTolerance);
   }
 
