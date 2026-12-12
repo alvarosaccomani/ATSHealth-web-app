@@ -762,7 +762,8 @@ export class EncounterComponent implements OnInit, OnDestroy {
       ((data.iciq.freq ?? 0) > 0 ||
         (data.iciq.vol ?? 0) > 0 ||
         (data.iciq.impact ?? 0) > 0 ||
-        (data.iciq.score ?? 0) > 0)
+        (data.iciq.score ?? 0) > 0 ||
+        (Array.isArray(data.iciq.entries) && data.iciq.entries.length > 0))
     ) {
       return true;
     }
