@@ -174,6 +174,42 @@
           </span>
         }
       </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4 items-center">
+        <div class="sm:col-span-3">
+          <input
+            type="date"
+            [value]="perfectDate()"
+            (input)="perfectDate.set($any($event.target).value)"
+            [disabled]="isReadonly()"
+            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
+        </div>
+        <div class="sm:col-span-4">
+          <input
+            type="text"
+            [value]="perfectLabel()"
+            (input)="perfectLabel.set($any($event.target).value)"
+            [disabled]="isReadonly()"
+            placeholder="Ej: Evaluación inicial / Control"
+            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
+        </div>
+        <div class="sm:col-span-5 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            (click)="startNewPerfectEntry()"
+            [disabled]="isReadonly()"
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-darkBg-600 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkBg-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            + Nuevo PERFECT
+          </button>
+          <button
+            type="button"
+            (click)="saveCurrentPerfectEntry()"
+            [disabled]="isReadonly()"
+            class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed">
+            Guardar PERFECT
+          </button>
+        </div>
+      </div>
       
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
         <div>
@@ -250,6 +286,56 @@
             class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none resize-y disabled:opacity-60 disabled:cursor-not-allowed"></textarea>
         </div>
       </div>
+
+      @if (perfectEntries().length > 0) {
+        <div class="mt-4 pt-3 border-t border-slate-200 dark:border-darkBg-700">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+            Evaluaciones PERFECT guardadas ({{ perfectEntries().length }})
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            @for (entry of perfectEntries(); track entry.id) {
+              <div
+                (click)="loadPerfectEntry(entry)"
+                class="p-3 rounded-xl border cursor-pointer transition bg-white dark:bg-darkBg-800"
+                [class.border-teal-500]="activePerfectId() === entry.id"
+                [class.ring-1]="activePerfectId() === entry.id"
+                [class.ring-teal-500]="activePerfectId() === entry.id"
+                [class.border-slate-200]="activePerfectId() !== entry.id"
+                [class.dark:border-darkBg-700]="activePerfectId() !== entry.id">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ entry.date }}</span>
+                      @if (entry.label) {
+                        <span class="text-[11px] font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 px-1.5 py-0.5 rounded">
+                          {{ entry.label }}
+                        </span>
+                      }
+                    </div>
+                    <p class="text-xs font-mono font-bold text-slate-800 dark:text-slate-200 mt-1">
+                      {{ entry.summary || 'Sin valores' }}
+                    </p>
+                    @if (entry.observations) {
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+                        {{ entry.observations }}
+                      </p>
+                    }
+                  </div>
+                  @if (!isReadonly()) {
+                    <button
+                      type="button"
+                      (click)="removePerfectEntry(entry.id, $event)"
+                      title="Eliminar evaluación"
+                      class="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded transition shrink-0">
+                      <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
     </div>
 
     <!-- Tono Muscular y Puntos Gatillo Miofasciales -->

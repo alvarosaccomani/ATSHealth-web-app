@@ -1,6 +1,6 @@
 import { Component, input, output, signal, computed } from '@angular/core';
 import { Clinical3dViewerComponent } from '@components/clinical-3d-viewer/clinical-3d-viewer.component';
-import { EncounterStageContract, PhysicalExamFormData } from '@interfaces/encounter';
+import { EncounterStageContract, PerfectEntry, PhysicalExamFormData } from '@interfaces/encounter';
 import {
   SelectedStructureEvent,
   SpecialtyAnatomyConfig,
@@ -163,6 +163,10 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
   readonly perfectR = signal<number | null>(null);
   readonly perfectF = signal<number | null>(null);
   readonly perfectObservations = signal<string>('');
+  readonly perfectEntries = signal<PerfectEntry[]>([]);
+  readonly perfectDate = signal<string>(new Date().toISOString().split('T')[0]);
+  readonly perfectLabel = signal<string>('');
+  readonly activePerfectId = signal<string | null>(null);
 
   readonly perfectSummary = computed(() => {
     const p = this.perfectP();
@@ -247,6 +251,70 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
     this.prevStage.emit(1);
   }
 
+  saveCurrentPerfectEntry(): void {
+    if (this.isReadonly()) return;
+    const id = this.activePerfectId() ?? 'perfect-' + Date.now();
+    const label = this.perfectLabel().trim();
+    const observations = this.perfectObservations().trim();
+    const entry: PerfectEntry = {
+      id,
+      date: this.perfectDate() || new Date().toISOString().split('T')[0],
+      ...(label ? { label } : {}),
+      power: this.perfectP(),
+      endurance: this.perfectE(),
+      repetitions: this.perfectR(),
+      fast: this.perfectF(),
+      summary: this.perfectSummary(),
+      ...(observations ? { observations } : {}),
+    };
+
+    const existing = this.perfectEntries();
+    const idx = existing.findIndex((item) => item.id === id);
+    if (idx >= 0) {
+      const updated = [...existing];
+      updated[idx] = entry;
+      this.perfectEntries.set(updated);
+    } else {
+      this.perfectEntries.set([entry, ...existing]);
+    }
+    this.activePerfectId.set(id);
+  }
+
+  startNewPerfectEntry(): void {
+    if (this.isReadonly()) return;
+    this.activePerfectId.set(null);
+    this.perfectDate.set(new Date().toISOString().split('T')[0]);
+    this.perfectLabel.set('');
+    this.perfectP.set(null);
+    this.perfectE.set(null);
+    this.perfectR.set(null);
+    this.perfectF.set(null);
+    this.perfectObservations.set('');
+  }
+
+  loadPerfectEntry(entry: PerfectEntry): void {
+    this.activePerfectId.set(entry.id);
+    this.perfectDate.set(entry.date || new Date().toISOString().split('T')[0]);
+    this.perfectLabel.set(entry.label || '');
+    this.perfectP.set(entry.power);
+    this.perfectE.set(entry.endurance);
+    this.perfectR.set(entry.repetitions);
+    this.perfectF.set(entry.fast);
+    this.perfectObservations.set(entry.observations || '');
+    if (entry.power !== null) {
+      this.oxfordGrade.set(entry.power);
+    }
+  }
+
+  removePerfectEntry(id: string, event?: Event): void {
+    event?.stopPropagation();
+    if (this.isReadonly()) return;
+    this.perfectEntries.update((entries) => entries.filter((item) => item.id !== id));
+    if (this.activePerfectId() === id) {
+      this.startNewPerfectEntry();
+    }
+  }
+
   goToNext(): void {
     this.nextStage.emit(3);
   }
@@ -268,6 +336,10 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
     this.perfectR.set(null);
     this.perfectF.set(null);
     this.perfectObservations.set('');
+    this.perfectEntries.set([]);
+    this.perfectDate.set(new Date().toISOString().split('T')[0]);
+    this.perfectLabel.set('');
+    this.activePerfectId.set(null);
 
     this.hasProlapse.set(false);
     this.popqAnterior.set(DEFAULT_POPQ_STAGE_0);
@@ -302,6 +374,7 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
         fast: this.perfectF(),
         summary: this.perfectSummary(),
         observations: this.perfectObservations(),
+        entries: this.perfectEntries(),
       },
       prolapse: {
         present: hasProlapse,
@@ -388,6 +461,65 @@ export class Stage2PhysicalExamComponent implements EncounterStageContract<Physi
       }
       if (typeof perfect['observations'] === 'string') {
         this.perfectObservations.set(perfect['observations']);
+      }
+
+      if (Array.isArray(perfect['entries'])) {
+        const sanitizedEntries: PerfectEntry[] = perfect['entries']
+          .filter((item: any): item is Record<string, any> => item && typeof item === 'object')
+          .map((item: Record<string, any>, index: number) => {
+            const p = typeof item['power'] === 'number' && !Number.isNaN(item['power']) ? item['power'] : null;
+            const e = typeof item['endurance'] === 'number' && !Number.isNaN(item['endurance']) ? item['endurance'] : null;
+            const r = typeof item['repetitions'] === 'number' && !Number.isNaN(item['repetitions']) ? item['repetitions'] : null;
+            const f = typeof item['fast'] === 'number' && !Number.isNaN(item['fast']) ? item['fast'] : null;
+            const summary =
+              typeof item['summary'] === 'string' && item['summary']
+                ? item['summary']
+                : p === null && e === null && r === null && f === null
+                  ? ''
+                  : `P:${p ?? '-'} / E:${e ?? '-'}s / R:${r ?? '-'} / F:${f ?? '-'}`;
+            return {
+              id: typeof item['id'] === 'string' && item['id'] ? item['id'] : `perfect-${index}`,
+              date: typeof item['date'] === 'string' && item['date'] ? item['date'] : new Date().toISOString().split('T')[0],
+              ...(typeof item['label'] === 'string' && item['label'] ? { label: item['label'] } : {}),
+              power: p,
+              endurance: e,
+              repetitions: r,
+              fast: f,
+              summary,
+              ...(typeof item['observations'] === 'string' && item['observations'] ? { observations: item['observations'] } : {}),
+            };
+          });
+        this.perfectEntries.set(sanitizedEntries);
+        if (
+          sanitizedEntries.length > 0 &&
+          this.perfectP() === null &&
+          this.perfectE() === null &&
+          this.perfectR() === null &&
+          this.perfectF() === null
+        ) {
+          this.loadPerfectEntry(sanitizedEntries[0]);
+        }
+      } else if (
+        this.perfectP() !== null ||
+        this.perfectE() !== null ||
+        this.perfectR() !== null ||
+        this.perfectF() !== null ||
+        this.perfectObservations().trim().length > 0
+      ) {
+        const legacyObs = this.perfectObservations().trim();
+        this.perfectEntries.set([
+          {
+            id: 'perfect-legacy',
+            date: new Date().toISOString().split('T')[0],
+            power: this.perfectP(),
+            endurance: this.perfectE(),
+            repetitions: this.perfectR(),
+            fast: this.perfectF(),
+            summary: this.perfectSummary(),
+            ...(legacyObs ? { observations: legacyObs } : {}),
+          },
+        ]);
+        this.activePerfectId.set('perfect-legacy');
       }
     }
 
