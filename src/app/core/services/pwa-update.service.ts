@@ -38,6 +38,12 @@ export class PwaUpdateService {
             }
           });
         });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            registration.update().catch(() => {});
+          }
+        });
       })
       .catch((err) => {
         console.error('Service Worker registration failed:', err);
