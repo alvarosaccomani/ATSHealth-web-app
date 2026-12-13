@@ -135,6 +135,18 @@ export interface AnamnesisFormData {
   [key: string]: any;
 }
 
+export interface PerfectEntry {
+  id: string;
+  date: string;
+  label?: string;
+  power: number | null;
+  endurance: number | null;
+  repetitions: number | null;
+  fast: number | null;
+  summary: string;
+  observations?: string;
+}
+
 export interface PhysicalExamFormData {
   posture?: {
     evaluation: string;
@@ -156,6 +168,7 @@ export interface PhysicalExamFormData {
     fast: number | null;
     summary: string;
     observations?: string;
+    entries?: PerfectEntry[];
   };
   prolapse?: {
     present: boolean;
