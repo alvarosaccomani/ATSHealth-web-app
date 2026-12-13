@@ -704,6 +704,9 @@ export class EncounterComponent implements OnInit, OnDestroy {
       data.consentStatus === 'signed' ||
       data.consentStatus === 'digital' ||
       data.consentFileUploaded === true ||
+      !!data.consent?.attachment ||
+      (Array.isArray(data.complementaryStudies?.attachments) &&
+        data.complementaryStudies.attachments.length > 0) ||
       this.hasNonEmptyText(data.consent?.signedDate) ||
       data.consent?.authorizesIntracavitaryPalpation === true ||
       data.consent?.authorizesElectrotherapyBiofeedback === true ||
