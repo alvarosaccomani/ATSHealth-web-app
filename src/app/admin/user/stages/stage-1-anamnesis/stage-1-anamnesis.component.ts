@@ -1,12 +1,16 @@
-import { Component, input, output, signal, computed, effect } from '@angular/core';
+import { Component, input, output, signal, computed, effect, inject } from '@angular/core';
+import { forkJoin, map } from 'rxjs';
 import { BiologicalSex } from '../../patient-sticky-bar/patient-sticky-bar.component';
 import { ConsentModalComponent } from '@components/consent-modal/consent-modal.component';
 import {
   AnamnesisComorbidities,
   AnamnesisFormData,
+  ClinicalAttachmentItem,
   EncounterStageContract,
   IciqEntry,
 } from '@interfaces/encounter';
+import { StorageService } from '@services/storage.service';
+import { ToastService } from '@services/toast.service';
 
 export interface BristolItem {
   type: number;
@@ -72,6 +76,9 @@ function createEmptyDiaryDays(): Record<number, DiaryEntry[]> {
 })
 export class Stage1AnamnesisComponent implements EncounterStageContract<AnamnesisFormData> {
   readonly sex = input<BiologicalSex>('femenino');
+  private readonly storageService = inject(StorageService);
+  private readonly toast = inject(ToastService);
+
   readonly isReadonly = input<boolean>(false);
   readonly nextStage = output<number>();
 
@@ -87,11 +94,17 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
   readonly consentStatus = signal<'signed' | 'digital' | 'pending' | 'revoked'>('pending');
   readonly isConsentModalOpen = signal<boolean>(false);
   readonly consentFileUploaded = signal<boolean>(false);
+  readonly consentAttachment = signal<ClinicalAttachmentItem | null>(null);
+  readonly isUploadingConsent = signal<boolean>(false);
   readonly consentSignedDate = signal<string>('');
   readonly consentModelVersion = signal<string>(DEFAULT_CONSENT_MODEL_VERSION);
   readonly authorizesIntracavitaryPalpation = signal<boolean>(false);
   readonly authorizesElectrotherapyBiofeedback = signal<boolean>(false);
   readonly authorizesMedicalPhotography = signal<boolean>(false);
+
+  // Card H: Complementary Studies Attachments
+  readonly studyAttachments = signal<ClinicalAttachmentItem[]>([]);
+  readonly isUploadingStudies = signal<boolean>(false);
 
   // Card C: Obstetric / Gynecologic & Male Urology
   readonly obstetricPhase = signal<'postparto' | 'preparto' | 'no_aplica'>('no_aplica');
@@ -528,11 +541,16 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
     this.consentStatus.set('pending');
     this.isConsentModalOpen.set(false);
     this.consentFileUploaded.set(false);
+    this.consentAttachment.set(null);
+    this.isUploadingConsent.set(false);
     this.consentSignedDate.set('');
     this.consentModelVersion.set(DEFAULT_CONSENT_MODEL_VERSION);
     this.authorizesIntracavitaryPalpation.set(false);
     this.authorizesElectrotherapyBiofeedback.set(false);
     this.authorizesMedicalPhotography.set(false);
+
+    this.studyAttachments.set([]);
+    this.isUploadingStudies.set(false);
 
     this.obstetricPhase.set('no_aplica');
     this.gestas.set(0);
@@ -597,6 +615,7 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
         authorizesIntracavitaryPalpation: this.authorizesIntracavitaryPalpation(),
         authorizesElectrotherapyBiofeedback: this.authorizesElectrotherapyBiofeedback(),
         authorizesMedicalPhotography: this.authorizesMedicalPhotography(),
+        attachment: this.consentAttachment(),
       },
       obstetricPhase: this.obstetricPhase(),
       obstetricHistory: this.isFemale()
@@ -663,6 +682,7 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
       },
       complementaryStudies: {
         conclusions: this.studiesConclusions(),
+        attachments: this.studyAttachments(),
       },
     };
   }
@@ -752,6 +772,10 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
       }
       if (typeof consent['authorizesMedicalPhotography'] === 'boolean') {
         this.authorizesMedicalPhotography.set(consent['authorizesMedicalPhotography']);
+      }
+      if (consent['attachment'] && typeof consent['attachment'] === 'object') {
+        this.consentAttachment.set(consent['attachment'] as ClinicalAttachmentItem);
+        this.consentFileUploaded.set(true);
       }
     }
 
@@ -915,8 +939,121 @@ export class Stage1AnamnesisComponent implements EncounterStageContract<Anamnesi
     }
 
     const studies = record['complementaryStudies'] as Record<string, any> | undefined;
-    if (studies && typeof studies === 'object' && typeof studies['conclusions'] === 'string') {
-      this.studiesConclusions.set(studies['conclusions']);
+    if (studies && typeof studies === 'object') {
+      if (typeof studies['conclusions'] === 'string') {
+        this.studiesConclusions.set(studies['conclusions']);
+      }
+      if (Array.isArray(studies['attachments'])) {
+        this.studyAttachments.set(studies['attachments'] as ClinicalAttachmentItem[]);
+      }
     }
+  }
+
+  onConsentFileSelected(event: Event): void {
+    if (this.isReadonly()) return;
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.isUploadingConsent.set(true);
+    this.storageService
+      .uploadFile(file, file.name, { bucketType: 'private', folder: 'consents' })
+      .subscribe({
+        next: (res) => {
+          const item: ClinicalAttachmentItem = {
+            id: 'att-' + Date.now(),
+            name: file.name,
+            key: res.key,
+            contentType: file.type || 'application/octet-stream',
+            sizeBytes: file.size,
+            uploadedAt: new Date().toISOString(),
+          };
+          this.consentAttachment.set(item);
+          this.consentFileUploaded.set(true);
+          this.isUploadingConsent.set(false);
+          this.toast.success('Consentimiento adjuntado correctamente.');
+        },
+        error: () => {
+          this.isUploadingConsent.set(false);
+          this.toast.error('No se pudo subir el consentimiento.');
+        },
+      });
+  }
+
+  onStudyFilesSelected(event: Event): void {
+    if (this.isReadonly()) return;
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (files.length === 0) return;
+
+    this.isUploadingStudies.set(true);
+    const uploads = files.map((file, idx) =>
+      this.storageService
+        .uploadFile(file, file.name, { bucketType: 'private', folder: 'studies' })
+        .pipe(
+          map(
+            (res): ClinicalAttachmentItem => ({
+              id: `att-${Date.now()}-${idx}`,
+              name: file.name,
+              key: res.key,
+              contentType: file.type || 'application/octet-stream',
+              sizeBytes: file.size,
+              uploadedAt: new Date().toISOString(),
+            })
+          )
+        )
+    );
+
+    forkJoin(uploads).subscribe({
+      next: (items) => {
+        this.studyAttachments.update((prev) => [...prev, ...items]);
+        this.isUploadingStudies.set(false);
+        this.toast.success(
+          items.length === 1
+            ? 'Estudio adjuntado correctamente.'
+            : `${items.length} estudios adjuntados correctamente.`
+        );
+      },
+      error: () => {
+        this.isUploadingStudies.set(false);
+        this.toast.error('No se pudieron subir los estudios seleccionados.');
+      },
+    });
+  }
+
+  openAttachment(item: ClinicalAttachmentItem): void {
+    this.storageService.getPresignedDownloadUrl(item.key).subscribe({
+      next: (res) => {
+        const url = res.data?.downloadUrl;
+        if (url) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        } else {
+          this.toast.error('No se pudo obtener el enlace de descarga.');
+        }
+      },
+      error: () => {
+        this.toast.error('No se pudo obtener el enlace de descarga.');
+      },
+    });
+  }
+
+  removeConsentAttachment(): void {
+    if (this.isReadonly()) return;
+    this.consentAttachment.set(null);
+    this.consentFileUploaded.set(false);
+  }
+
+  removeStudyAttachment(id: string): void {
+    if (this.isReadonly()) return;
+    this.studyAttachments.update((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  formatFileSize(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 }

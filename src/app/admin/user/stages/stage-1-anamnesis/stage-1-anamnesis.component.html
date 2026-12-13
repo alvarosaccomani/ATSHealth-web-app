@@ -321,35 +321,65 @@
 
       <!-- Columna derecha: Carga y gestión del archivo adjunto -->
       <div class="lg:col-span-7 space-y-3">
-        <div class="border-2 border-dashed border-emerald-300 dark:border-emerald-800/80 rounded-2xl p-4 text-center flex flex-col items-center justify-center bg-emerald-50/30 dark:bg-emerald-950/20 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer">
+        <input
+          #consentFileInput
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png,.webp"
+          class="hidden"
+          (change)="onConsentFileSelected($event)"
+          [disabled]="isReadonly() || isUploadingConsent()">
+        <div
+          (click)="!isReadonly() && !isUploadingConsent() && consentFileInput.click()"
+          class="border-2 border-dashed border-emerald-300 dark:border-emerald-800/80 rounded-2xl p-4 text-center flex flex-col items-center justify-center bg-emerald-50/30 dark:bg-emerald-950/20 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer">
           <div class="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-lg mb-1.5 shadow-xs">
-            <i class="fa-solid fa-file-arrow-up"></i>
+            <i class="fa-solid" [class.fa-file-arrow-up]="!isUploadingConsent()" [class.fa-spinner]="isUploadingConsent()" [class.fa-spin]="isUploadingConsent()"></i>
           </div>
           <p class="font-bold text-slate-800 dark:text-slate-200 text-xs">Cargar archivo de Consentimiento Firmado (PDF o Foto escaneada)</p>
           <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Arrastre el archivo aquí o haga clic para buscar en su dispositivo (Máx 20MB)</p>
-          <button type="button" class="mt-2.5 px-3 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer">
-            Examinar Archivo
+          <button
+            type="button"
+            (click)="$event.stopPropagation(); consentFileInput.click()"
+            [disabled]="isReadonly() || isUploadingConsent()"
+            class="mt-2.5 px-3 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition-colors cursor-pointer">
+            {{ isUploadingConsent() ? 'Subiendo...' : 'Examinar Archivo' }}
           </button>
         </div>
 
-        @if (consentFileUploaded()) {
+        @if (consentFileUploaded() || consentAttachment()) {
           <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750 text-xs shadow-xs">
             <div class="flex items-center gap-2.5 overflow-hidden">
               <span class="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm shrink-0">
                 <i class="fa-solid fa-file-pdf"></i>
               </span>
               <div class="truncate">
-                <span class="font-semibold text-slate-800 dark:text-slate-200 block truncate">Consentimiento informado adjunto</span>
-                <span class="text-[10px] text-slate-400">Modelo {{ consentModelVersion() }}{{ consentSignedDate() ? ' • Fecha: ' + consentSignedDate() : '' }}</span>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 block truncate">
+                  {{ consentAttachment()?.name || 'Consentimiento informado adjunto' }}
+                </span>
+                <span class="text-[10px] text-slate-400">
+                  Modelo {{ consentModelVersion() }}{{ consentSignedDate() ? ' • Fecha: ' + consentSignedDate() : '' }}{{ consentAttachment() ? ' • ' + formatFileSize(consentAttachment()!.sizeBytes) : '' }}
+                </span>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 ml-2">
-              <button type="button" title="Previsualizar" class="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-darkBg-700 transition-colors cursor-pointer">
-                <i class="fa-solid fa-magnifying-glass"></i>
-              </button>
-              <button type="button" title="Descargar" class="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-darkBg-700 transition-colors cursor-pointer">
-                <i class="fa-solid fa-download"></i>
-              </button>
+              @if (consentAttachment()) {
+                <button
+                  type="button"
+                  (click)="consentAttachment() && openAttachment(consentAttachment()!)"
+                  title="Ver / Descargar"
+                  class="pointer-events-auto px-2 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-darkBg-700 transition-colors cursor-pointer flex items-center gap-1 text-[11px] font-medium">
+                  <i class="fa-solid fa-download"></i>
+                  <span>Ver / Descargar</span>
+                </button>
+              }
+              @if (!isReadonly()) {
+                <button
+                  type="button"
+                  (click)="removeConsentAttachment()"
+                  title="Quitar"
+                  class="px-2 py-1 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer text-[11px] font-medium">
+                  <i class="fa-solid fa-trash-can mr-1"></i>Quitar
+                </button>
+              }
             </div>
           </div>
         }
@@ -1206,15 +1236,68 @@
           class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-slate-50 dark:bg-darkBg-750 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
       </div>
 
-      <div class="border-2 border-dashed border-slate-300 dark:border-darkBg-700 rounded-2xl p-5 text-center flex flex-col items-center justify-center bg-slate-50/50 dark:bg-darkBg-750/50 hover:bg-slate-50 dark:hover:bg-darkBg-750 transition-colors cursor-pointer">
-        <div class="w-10 h-10 rounded-full bg-brand-50 dark:bg-teal-950/70 text-brand-600 dark:text-brand-300 flex items-center justify-center text-lg mb-2">
-          <i class="fa-solid fa-cloud-arrow-up"></i>
+      <div class="space-y-3">
+        <input
+          #studyFilesInput
+          type="file"
+          multiple
+          accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+          class="hidden"
+          (change)="onStudyFilesSelected($event)"
+          [disabled]="isReadonly() || isUploadingStudies()">
+        <div
+          (click)="!isReadonly() && !isUploadingStudies() && studyFilesInput.click()"
+          class="border-2 border-dashed border-slate-300 dark:border-darkBg-700 rounded-2xl p-5 text-center flex flex-col items-center justify-center bg-slate-50/50 dark:bg-darkBg-750/50 hover:bg-slate-50 dark:hover:bg-darkBg-750 transition-colors cursor-pointer">
+          <div class="w-10 h-10 rounded-full bg-brand-50 dark:bg-teal-950/70 text-brand-600 dark:text-brand-300 flex items-center justify-center text-lg mb-2">
+            <i class="fa-solid" [class.fa-cloud-arrow-up]="!isUploadingStudies()" [class.fa-spinner]="isUploadingStudies()" [class.fa-spin]="isUploadingStudies()"></i>
+          </div>
+          <p class="font-bold text-slate-700 dark:text-slate-200 text-xs">Arrastre archivos aquí o haga clic para examinar</p>
+          <p class="text-[11px] text-slate-400 mt-1">Soporta PDF, JPG, PNG, DOC/DOCX de estudios complementarios (Máx 25MB)</p>
+          <button
+            type="button"
+            (click)="$event.stopPropagation(); studyFilesInput.click()"
+            [disabled]="isReadonly() || isUploadingStudies()"
+            class="mt-3 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-semibold text-xs transition-colors cursor-pointer">
+            {{ isUploadingStudies() ? 'Subiendo...' : 'Seleccionar Archivos' }}
+          </button>
         </div>
-        <p class="font-bold text-slate-700 dark:text-slate-200 text-xs">Arrastre archivos aquí o haga clic para examinar</p>
-        <p class="text-[11px] text-slate-400 mt-1">Soporta PDF, JPG, PNG o archivos DICOM de imagen pélvica (Máx 25MB)</p>
-        <button type="button" class="mt-3 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs transition-colors cursor-pointer">
-          Seleccionar Archivos
-        </button>
+
+        @if (studyAttachments().length > 0) {
+          <div class="space-y-2">
+            @for (att of studyAttachments(); track att.id) {
+              <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-darkBg-700 bg-white dark:bg-darkBg-750 text-xs shadow-xs">
+                <div class="flex items-center gap-2.5 overflow-hidden">
+                  <span class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-teal-950/60 text-brand-600 dark:text-brand-300 flex items-center justify-center text-sm shrink-0">
+                    <i class="fa-solid fa-file-medical"></i>
+                  </span>
+                  <div class="truncate">
+                    <span class="font-semibold text-slate-800 dark:text-slate-200 block truncate">{{ att.name }}</span>
+                    <span class="text-[10px] text-slate-400">{{ formatFileSize(att.sizeBytes) }}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                  <button
+                    type="button"
+                    (click)="openAttachment(att)"
+                    title="Ver / Descargar"
+                    class="pointer-events-auto px-2 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-darkBg-700 transition-colors cursor-pointer flex items-center gap-1 text-[11px] font-medium">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Ver / Descargar</span>
+                  </button>
+                  @if (!isReadonly()) {
+                    <button
+                      type="button"
+                      (click)="removeStudyAttachment(att.id)"
+                      title="Quitar"
+                      class="px-2 py-1 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer text-[11px] font-medium">
+                      <i class="fa-solid fa-trash-can mr-1"></i>Quitar
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
       </div>
     </div>
   </div>
