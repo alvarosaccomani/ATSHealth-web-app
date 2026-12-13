@@ -24,12 +24,22 @@ export interface AnamnesisComorbidities {
   lumbarPelvicPain: boolean;
 }
 
+export interface ClinicalAttachmentItem {
+  id: string;
+  name: string;
+  key: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
 export interface AnamnesisConsentDetails {
   signedDate: string;
   modelVersion: string;
   authorizesIntracavitaryPalpation: boolean;
   authorizesElectrotherapyBiofeedback: boolean;
   authorizesMedicalPhotography: boolean;
+  attachment?: ClinicalAttachmentItem | null;
 }
 
 export interface AnamnesisPrepartumDetails {
@@ -131,6 +141,7 @@ export interface AnamnesisFormData {
   };
   complementaryStudies?: {
     conclusions: string;
+    attachments?: ClinicalAttachmentItem[];
   };
   [key: string]: any;
 }
