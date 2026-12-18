@@ -196,10 +196,12 @@ export interface PhysicalExamFormData {
 }
 
 export interface BiofeedbackInterfaceConfig {
+  id?: string;
   channel1: string;
   channel2Synergy: string;
   refLocation: string;
   posture: string;
+  emgEntries?: BiofeedbackEmgEntry[];
 }
 
 export interface BiofeedbackEmgEntry {
@@ -251,6 +253,7 @@ export interface TreatmentPlanFormData {
       maxPeakRecruited: string;
       motorGoal: string;
       interfaceConfig?: BiofeedbackInterfaceConfig;
+      interfaceConfigs?: BiofeedbackInterfaceConfig[];
       emgEntries?: BiofeedbackEmgEntry[];
     };
     homeCare?: {
