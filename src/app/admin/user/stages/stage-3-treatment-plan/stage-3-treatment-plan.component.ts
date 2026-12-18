@@ -112,55 +112,104 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
   readonly biofeedbackBaselineGoal = signal<string>('');
   readonly biofeedbackMaxPeak = signal<string>('');
   readonly biofeedbackMotorGoal = signal<string>('');
-  readonly biofeedbackInterface = signal<BiofeedbackInterfaceConfig>({
-    channel1: '',
-    channel2Synergy: '',
-    refLocation: '',
-    posture: '',
-  });
-  readonly biofeedbackEmgEntries = signal<BiofeedbackEmgEntry[]>([]);
+  readonly biofeedbackInterfaces = signal<BiofeedbackInterfaceConfig[]>([
+    this.createEmptyBiofeedbackInterface(),
+  ]);
+  readonly biofeedbackEmgEntries = computed<BiofeedbackEmgEntry[]>(() =>
+    this.biofeedbackInterfaces().flatMap((iface) => iface.emgEntries || [])
+  );
 
   readonly applyHome = signal<boolean>(false);
   readonly homeDevicePrescription = signal<string>('');
   readonly homeVoidingHygiene = signal<string>('');
 
-  updateBiofeedbackInterface(field: keyof BiofeedbackInterfaceConfig, value: string): void {
-    if (this.isReadonly()) return;
-    this.biofeedbackInterface.update((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  }
-
-  addBiofeedbackEmgRow(): void {
-    if (this.isReadonly()) return;
-    const nextIndex = this.biofeedbackEmgEntries().length + 1;
-    const newEntry: BiofeedbackEmgEntry = {
-      id: 'emg-' + Date.now(),
-      date: getTodayIsoDate(),
-      sessionLabel: 'Eval. ' + nextIndex,
-      preRest: null,
-      fastMax: null,
-      slowArg: null,
-      stamina: null,
-      afterRest: null,
-      tonicThreshold60: null,
-      tonicThreshold70: null,
-      phasicThreshold60: null,
-      phasicThreshold70: null,
-      modeProgram: '',
-      fixedThreshold: null,
-      intensityNotes: '',
+  private createEmptyBiofeedbackInterface(): BiofeedbackInterfaceConfig {
+    return {
+      id: 'iface-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      channel1: '',
+      channel2Synergy: '',
+      refLocation: '',
+      posture: '',
+      emgEntries: [],
     };
-    this.biofeedbackEmgEntries.update((entries) => [...entries, newEntry]);
   }
 
-  removeBiofeedbackEmgRow(id: string): void {
+  addBiofeedbackInterface(): void {
     if (this.isReadonly()) return;
-    this.biofeedbackEmgEntries.update((entries) => entries.filter((e) => e.id !== id));
+    this.biofeedbackInterfaces.update((list) => [
+      ...list,
+      this.createEmptyBiofeedbackInterface(),
+    ]);
+  }
+
+  removeBiofeedbackInterface(index: number): void {
+    if (this.isReadonly()) return;
+    this.biofeedbackInterfaces.update((list) => {
+      if (list.length <= 1) {
+        return [this.createEmptyBiofeedbackInterface()];
+      }
+      return list.filter((_, i) => i !== index);
+    });
+  }
+
+  updateBiofeedbackInterface(
+    index: number,
+    field: 'channel1' | 'channel2Synergy' | 'refLocation' | 'posture',
+    value: string
+  ): void {
+    if (this.isReadonly()) return;
+    this.biofeedbackInterfaces.update((list) =>
+      list.map((item, i) => (i === index ? { ...item, [field]: value } : item))
+    );
+  }
+
+  addBiofeedbackEmgRow(ifaceIndex: number): void {
+    if (this.isReadonly()) return;
+    this.biofeedbackInterfaces.update((list) =>
+      list.map((iface, idx) => {
+        if (idx !== ifaceIndex) return iface;
+        const currentRows = iface.emgEntries || [];
+        const newEntry: BiofeedbackEmgEntry = {
+          id: 'emg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date: getTodayIsoDate(),
+          sessionLabel: 'Eval. ' + (currentRows.length + 1),
+          preRest: null,
+          fastMax: null,
+          slowArg: null,
+          stamina: null,
+          afterRest: null,
+          tonicThreshold60: null,
+          tonicThreshold70: null,
+          phasicThreshold60: null,
+          phasicThreshold70: null,
+          modeProgram: '',
+          fixedThreshold: null,
+          intensityNotes: '',
+        };
+        return {
+          ...iface,
+          emgEntries: [...currentRows, newEntry],
+        };
+      })
+    );
+  }
+
+  removeBiofeedbackEmgRow(ifaceIndex: number, id: string): void {
+    if (this.isReadonly()) return;
+    this.biofeedbackInterfaces.update((list) =>
+      list.map((iface, idx) =>
+        idx === ifaceIndex
+          ? {
+              ...iface,
+              emgEntries: (iface.emgEntries || []).filter((e) => e.id !== id),
+            }
+          : iface
+      )
+    );
   }
 
   updateBiofeedbackEmgField(
+    ifaceIndex: number,
     id: string,
     field: keyof BiofeedbackEmgEntry,
     rawValue: string | number | null
@@ -185,24 +234,30 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
       }
     }
 
-    this.biofeedbackEmgEntries.update((entries) =>
-      entries.map((entry) => {
-        if (entry.id !== id) return entry;
-        const updated: BiofeedbackEmgEntry = {
-          ...entry,
-          [field]: parsedValue,
+    this.biofeedbackInterfaces.update((list) =>
+      list.map((iface, idx) => {
+        if (idx !== ifaceIndex) return iface;
+        return {
+          ...iface,
+          emgEntries: (iface.emgEntries || []).map((entry) => {
+            if (entry.id !== id) return entry;
+            const updated: BiofeedbackEmgEntry = {
+              ...entry,
+              [field]: parsedValue,
+            };
+            if (field === 'slowArg') {
+              const slow = updated.slowArg;
+              updated.tonicThreshold60 = slow !== null ? +(slow * 0.6).toFixed(1) : null;
+              updated.tonicThreshold70 = slow !== null ? +(slow * 0.7).toFixed(1) : null;
+            }
+            if (field === 'fastMax') {
+              const fast = updated.fastMax;
+              updated.phasicThreshold60 = fast !== null ? +(fast * 0.6).toFixed(1) : null;
+              updated.phasicThreshold70 = fast !== null ? +(fast * 0.7).toFixed(1) : null;
+            }
+            return updated;
+          }),
         };
-        if (field === 'slowArg') {
-          const slow = updated.slowArg;
-          updated.tonicThreshold60 = slow !== null ? +(slow * 0.6).toFixed(1) : null;
-          updated.tonicThreshold70 = slow !== null ? +(slow * 0.7).toFixed(1) : null;
-        }
-        if (field === 'fastMax') {
-          const fast = updated.fastMax;
-          updated.phasicThreshold60 = fast !== null ? +(fast * 0.6).toFixed(1) : null;
-          updated.phasicThreshold70 = fast !== null ? +(fast * 0.7).toFixed(1) : null;
-        }
-        return updated;
       })
     );
   }
@@ -409,13 +464,7 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
     this.biofeedbackBaselineGoal.set('');
     this.biofeedbackMaxPeak.set('');
     this.biofeedbackMotorGoal.set('');
-    this.biofeedbackInterface.set({
-      channel1: '',
-      channel2Synergy: '',
-      refLocation: '',
-      posture: '',
-    });
-    this.biofeedbackEmgEntries.set([]);
+    this.biofeedbackInterfaces.set([this.createEmptyBiofeedbackInterface()]);
 
     this.applyHome.set(false);
     this.homeDevicePrescription.set('');
@@ -463,7 +512,8 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
           baselineGoal: this.biofeedbackBaselineGoal(),
           maxPeakRecruited: this.biofeedbackMaxPeak(),
           motorGoal: this.biofeedbackMotorGoal(),
-          interfaceConfig: this.biofeedbackInterface(),
+          interfaceConfigs: this.biofeedbackInterfaces(),
+          interfaceConfig: this.biofeedbackInterfaces()[0],
           emgEntries: this.biofeedbackEmgEntries(),
         },
         homeCare: {
@@ -561,17 +611,49 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
         if (typeof bio['motorGoal'] === 'string') {
           this.biofeedbackMotorGoal.set(bio['motorGoal']);
         }
-        const iface = bio['interfaceConfig'] as Record<string, any> | undefined;
-        if (iface && typeof iface === 'object') {
-          this.biofeedbackInterface.set({
-            channel1: typeof iface['channel1'] === 'string' ? iface['channel1'] : '',
-            channel2Synergy: typeof iface['channel2Synergy'] === 'string' ? iface['channel2Synergy'] : '',
-            refLocation: typeof iface['refLocation'] === 'string' ? iface['refLocation'] : '',
-            posture: typeof iface['posture'] === 'string' ? iface['posture'] : '',
-          });
-        }
-        if (Array.isArray(bio['emgEntries'])) {
-          this.biofeedbackEmgEntries.set(bio['emgEntries'] as BiofeedbackEmgEntry[]);
+        if (Array.isArray(bio['interfaceConfigs']) && bio['interfaceConfigs'].length > 0) {
+          const topEmg = Array.isArray(bio['emgEntries'])
+            ? (bio['emgEntries'] as BiofeedbackEmgEntry[])
+            : [];
+          this.biofeedbackInterfaces.set(
+            (bio['interfaceConfigs'] as Record<string, any>[]).map((iface, idx) => ({
+              id:
+                typeof iface['id'] === 'string' && iface['id']
+                  ? iface['id']
+                  : 'iface-' + Date.now() + '-' + idx,
+              channel1: typeof iface['channel1'] === 'string' ? iface['channel1'] : '',
+              channel2Synergy:
+                typeof iface['channel2Synergy'] === 'string' ? iface['channel2Synergy'] : '',
+              refLocation: typeof iface['refLocation'] === 'string' ? iface['refLocation'] : '',
+              posture: typeof iface['posture'] === 'string' ? iface['posture'] : '',
+              emgEntries: Array.isArray(iface['emgEntries'])
+                ? (iface['emgEntries'] as BiofeedbackEmgEntry[])
+                : idx === 0
+                  ? topEmg
+                  : [],
+            }))
+          );
+        } else {
+          const iface = bio['interfaceConfig'] as Record<string, any> | undefined;
+          const topEmg = Array.isArray(bio['emgEntries'])
+            ? (bio['emgEntries'] as BiofeedbackEmgEntry[])
+            : [];
+          if ((iface && typeof iface === 'object') || topEmg.length > 0) {
+            this.biofeedbackInterfaces.set([
+              {
+                id: 'iface-legacy',
+                channel1: iface && typeof iface['channel1'] === 'string' ? iface['channel1'] : '',
+                channel2Synergy:
+                  iface && typeof iface['channel2Synergy'] === 'string'
+                    ? iface['channel2Synergy']
+                    : '',
+                refLocation:
+                  iface && typeof iface['refLocation'] === 'string' ? iface['refLocation'] : '',
+                posture: iface && typeof iface['posture'] === 'string' ? iface['posture'] : '',
+                emgEntries: topEmg,
+              },
+            ]);
+          }
         }
       }
 
