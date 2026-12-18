@@ -316,6 +316,14 @@ export class EncounterComponent implements OnInit, OnDestroy {
   }
 
   constructor() {
+    // Scroll to top smoothly whenever the active stage changes
+    effect(() => {
+      this.activeStage();
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
     // Sincroniza el sexo biológico con el paciente activo en todo momento
     effect(() => {
       const patient = this.patientsService.activePatient();
