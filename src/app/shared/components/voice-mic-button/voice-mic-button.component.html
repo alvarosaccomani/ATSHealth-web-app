@@ -1,1 +1,31 @@
-<p>voice-mic-button works!</p>
+<button
+  type="button"
+  (click)="toggleListening()"
+  [disabled]="disabled() || !isSupported()"
+  [title]="
+    !isSupported()
+      ? 'Dictado por voz no soportado en este navegador'
+      : isListening()
+        ? 'Detener dictado por voz'
+        : 'Dictar por voz'
+  "
+  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+  [class.bg-rose-100]="isListening()"
+  [class.text-rose-700]="isListening()"
+  [class.border]="true"
+  [class.border-rose-300]="isListening()"
+  [class.bg-slate-100]="!isListening()"
+  [class.text-slate-700]="!isListening()"
+  [class.border-slate-200]="!isListening()"
+  [class.hover:bg-teal-50]="!isListening() && !disabled() && isSupported()"
+  [class.hover:text-teal-700]="!isListening() && !disabled() && isSupported()"
+  [class.hover:border-teal-200]="!isListening() && !disabled() && isSupported()"
+>
+  @if (isListening()) {
+    <i class="fa-solid fa-microphone-lines animate-pulse"></i>
+    <span>Escuchando...</span>
+  } @else {
+    <i class="fa-solid fa-microphone"></i>
+    <span>Dictar</span>
+  }
+</button>
