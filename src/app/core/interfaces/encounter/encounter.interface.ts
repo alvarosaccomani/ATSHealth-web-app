@@ -195,6 +195,31 @@ export interface PhysicalExamFormData {
   [key: string]: any;
 }
 
+export interface BiofeedbackInterfaceConfig {
+  channel1: string;
+  channel2Synergy: string;
+  refLocation: string;
+  posture: string;
+}
+
+export interface BiofeedbackEmgEntry {
+  id: string;
+  date: string;
+  sessionLabel: string;
+  preRest: number | null;
+  fastMax: number | null;
+  slowArg: number | null;
+  stamina: number | null;
+  afterRest: number | null;
+  tonicThreshold60: number | null;
+  tonicThreshold70: number | null;
+  phasicThreshold60: number | null;
+  phasicThreshold70: number | null;
+  modeProgram: string;
+  fixedThreshold: number | null;
+  intensityNotes: string;
+}
+
 export interface TreatmentPlanFormData {
   currentSession?: {
     number: number;
@@ -225,6 +250,8 @@ export interface TreatmentPlanFormData {
       baselineGoal: string;
       maxPeakRecruited: string;
       motorGoal: string;
+      interfaceConfig?: BiofeedbackInterfaceConfig;
+      emgEntries?: BiofeedbackEmgEntry[];
     };
     homeCare?: {
       active: boolean;
