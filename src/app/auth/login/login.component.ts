@@ -17,8 +17,12 @@ export class LoginComponent {
   private readonly companyContext = inject(CompanyContextService);
   private readonly toast = inject(ToastService);
 
-  readonly email = signal<string>('lic.gonzalez@atshealth.com');
-  readonly password = signal<string>('PelviCloud2026!');
+  private readonly lastLoginEmailKey = 'ats_last_login_email';
+
+  readonly email = signal<string>(
+    typeof localStorage !== 'undefined' ? localStorage.getItem('ats_last_login_email') || '' : ''
+  );
+  readonly password = signal<string>('');
   readonly rememberMe = signal<boolean>(true);
   readonly showPassword = signal<boolean>(false);
   readonly isLoading = this.authService.isLoading;
@@ -48,7 +52,7 @@ export class LoginComponent {
       event.preventDefault();
     }
 
-    const emailVal = this.email().trim();
+    const emailVal = this.email().trim().toLowerCase();
     const passVal = this.password().trim();
 
     if (!emailVal || !passVal) {
@@ -68,6 +72,13 @@ export class LoginComponent {
       })
       .subscribe({
         next: () => {
+          if (typeof localStorage !== 'undefined') {
+            if (this.rememberMe()) {
+              localStorage.setItem(this.lastLoginEmailKey, emailVal);
+            } else {
+              localStorage.removeItem(this.lastLoginEmailKey);
+            }
+          }
           this.toast.success('¡Bienvenida/o a PelviCloud!');
           const userUuid = this.authService.currentUser()?.usr_uuid;
 
