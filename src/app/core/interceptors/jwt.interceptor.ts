@@ -1,6 +1,4 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
-import { AuthService } from '@services/auth.service';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -10,8 +8,8 @@ import { environment } from '../../../environments/environment';
  * para evitar conflictos con la firma criptográfica de AWS Signature v4.
  */
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
-  const authService = inject(AuthService);
-  const token = authService.token();
+  const token =
+    typeof localStorage !== 'undefined' ? localStorage.getItem('ats_health_token') : null;
 
   const isApiUrl = req.url.startsWith(environment.apiUrl);
 
