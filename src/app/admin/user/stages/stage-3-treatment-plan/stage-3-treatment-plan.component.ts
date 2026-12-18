@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { VoiceMicButtonComponent } from '@components/voice-mic-button/voice-mic-button.component';
 import { SessionComparisonService } from '@services/session-comparison.service';
 import { TemplatesService } from '@services/templates.service';
 import {
@@ -38,7 +39,7 @@ function getTodayIsoDate(): string {
 
 @Component({
   selector: 'app-stage-3-treatment-plan',
-  imports: [],
+  imports: [VoiceMicButtonComponent],
   templateUrl: './stage-3-treatment-plan.component.html',
   styleUrl: './stage-3-treatment-plan.component.scss',
 })
@@ -57,6 +58,20 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
     if (plan) {
       this.workedInSession.set(plan);
     }
+  }
+
+  appendDictatedText(target: 'worked' | 'next', text: string): void {
+    if (this.isReadonly()) {
+      return;
+    }
+
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    const targetSignal = target === 'worked' ? this.workedInSession : this.nextSessionPlan;
+    targetSignal.update((prev) => (prev ? `${prev.trimEnd()} ${trimmed}` : trimmed));
   }
 
   // View selector: 'all' | 'standard' | 'custom'

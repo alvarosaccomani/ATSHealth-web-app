@@ -92,12 +92,18 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
       <!-- Lo trabajado en la sesión -->
       <div class="space-y-2 p-4 rounded-xl bg-slate-50/80 dark:bg-darkBg-750 border border-slate-200 dark:border-darkBg-700">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <label class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
             <i class="fa-solid fa-check-double text-teal-600 dark:text-teal-400"></i>
             <span>Lo trabajado en {{ labels().articleDef }} {{ labels().singularLower }} #{{ currentSessionNumber() }} ({{ currentSessionDate() }})</span>
           </label>
-          <span class="text-[10px] text-slate-400 uppercase font-mono">Ejecutado hoy</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <app-voice-mic-button
+              [disabled]="isReadonly()"
+              (textDictated)="appendDictatedText('worked', $event)"
+            />
+            <span class="text-[10px] text-slate-400 uppercase font-mono">Ejecutado hoy</span>
+          </div>
         </div>
         <textarea
           rows="4"
@@ -110,12 +116,18 @@
 
       <!-- Lo próximo a trabajar -->
       <div class="space-y-2 p-4 rounded-xl bg-purple-50/50 dark:bg-darkBg-750 border border-purple-200/70 dark:border-purple-900/40">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <label class="font-bold text-purple-900 dark:text-purple-200 flex items-center gap-2">
             <i class="fa-solid fa-forward-step text-purple-600 dark:text-purple-400"></i>
             <span>Lo próximo a trabajar (Plan {{ labels().gender === 'm' ? 'próximo' : 'próxima' }} {{ labels().singularLower }})</span>
           </label>
-          <span class="text-[10px] text-purple-500 font-mono uppercase">Objetivos futuros</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <app-voice-mic-button
+              [disabled]="isReadonly()"
+              (textDictated)="appendDictatedText('next', $event)"
+            />
+            <span class="text-[10px] text-purple-500 font-mono uppercase">Objetivos futuros</span>
+          </div>
         </div>
         <textarea
           rows="4"
