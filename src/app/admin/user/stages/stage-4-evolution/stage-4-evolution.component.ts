@@ -3,12 +3,17 @@ import {
   Component,
   ElementRef,
   OnDestroy,
+  effect,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
-import { EncounterStageContract, EvolutionFormData } from '@interfaces/encounter';
+import {
+  BiofeedbackEmgEntry,
+  EncounterStageContract,
+  EvolutionFormData,
+} from '@interfaces/encounter';
 
 declare const Chart: any;
 
@@ -22,16 +27,32 @@ export class Stage4EvolutionComponent
   implements AfterViewInit, OnDestroy, EncounterStageContract<EvolutionFormData>
 {
   readonly isReadonly = input<boolean>(false);
+  readonly emgEntries = input<BiofeedbackEmgEntry[]>([]);
   readonly prevStage = output<number>();
   readonly nextStage = output<number>();
 
   // Canvas references
   readonly radarCanvas = viewChild<ElementRef<HTMLCanvasElement>>('radarCanvas');
   readonly evolutionCanvas = viewChild<ElementRef<HTMLCanvasElement>>('evolutionCanvas');
+  readonly emgChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('emgChartCanvas');
 
   // Chart instances
   private perfectChart: any = null;
   private evolutionChart: any = null;
+  private emgChart: any = null;
+
+  constructor() {
+    effect(() => {
+      const entries = this.emgEntries();
+      const canvasRef = this.emgChartCanvas();
+      if (entries.length > 0 && canvasRef) {
+        setTimeout(() => this.renderEmgChart(entries), 0);
+      } else if (this.emgChart) {
+        this.emgChart.destroy();
+        this.emgChart = null;
+      }
+    });
+  }
 
   // Completion status & evolution metadata
   readonly isCompleted = signal<boolean>(false);
@@ -57,6 +78,98 @@ export class Stage4EvolutionComponent
     if (this.evolutionChart) {
       this.evolutionChart.destroy();
     }
+    if (this.emgChart) {
+      this.emgChart.destroy();
+    }
+  }
+
+  private renderEmgChart(entries: BiofeedbackEmgEntry[]): void {
+    if (typeof Chart === 'undefined') return;
+    const canvas = this.emgChartCanvas()?.nativeElement;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    if (this.emgChart) {
+      this.emgChart.destroy();
+    }
+
+    const isDarkMode =
+      typeof document !== 'undefined' &&
+      document.documentElement.classList.contains('dark');
+    const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)';
+    const textColor = isDarkMode ? '#cbd5e1' : '#64748b';
+
+    const labels = entries.map((e) => e.sessionLabel || e.date);
+
+    this.emgChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Pre-rest (µV)',
+            data: entries.map((e) => e.preRest),
+            borderColor: '#64748b',
+            backgroundColor: '#64748b',
+            tension: 0.25,
+            spanGaps: true,
+          },
+          {
+            label: 'Fast MAX (µV)',
+            data: entries.map((e) => e.fastMax),
+            borderColor: '#ef4444',
+            backgroundColor: '#ef4444',
+            tension: 0.25,
+            spanGaps: true,
+          },
+          {
+            label: 'Slow ARG (µV)',
+            data: entries.map((e) => e.slowArg),
+            borderColor: '#3b82f6',
+            backgroundColor: '#3b82f6',
+            tension: 0.25,
+            spanGaps: true,
+          },
+          {
+            label: 'Stamina (µV)',
+            data: entries.map((e) => e.stamina),
+            borderColor: '#10b981',
+            backgroundColor: '#10b981',
+            tension: 0.25,
+            spanGaps: true,
+          },
+          {
+            label: 'After (µV)',
+            data: entries.map((e) => e.afterRest),
+            borderColor: '#a855f7',
+            backgroundColor: '#a855f7',
+            tension: 0.25,
+            spanGaps: true,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            ticks: { color: textColor },
+            grid: { color: gridColor },
+          },
+          y: {
+            ticks: { color: textColor },
+            grid: { color: gridColor },
+            beginAtZero: true,
+          },
+        },
+        plugins: {
+          legend: {
+            labels: { color: textColor, boxWidth: 12 },
+          },
+        },
+      },
+    });
   }
 
   private initCharts(): void {
