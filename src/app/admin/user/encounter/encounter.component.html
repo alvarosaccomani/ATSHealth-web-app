@@ -61,7 +61,7 @@
       <app-stage-4-evolution
         #stage4
         [isReadonly]="isLocked()"
-        [emgEntries]="stage3.biofeedbackEmgEntries()"
+        [emgInterfaces]="stage3.biofeedbackInterfaces()"
         (prevStage)="activeStage.set($event)"
         (nextStage)="activeStage.set($event)"
       />
