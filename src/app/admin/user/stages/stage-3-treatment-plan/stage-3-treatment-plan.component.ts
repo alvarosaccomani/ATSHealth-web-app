@@ -75,7 +75,7 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
   }
 
   // View selector: 'all' | 'standard' | 'custom'
-  readonly treatmentView = signal<'all' | 'standard' | 'custom'>('all');
+  readonly treatmentView = signal<'all' | 'standard' | 'custom'>('custom');
 
   // Session Log
   readonly currentSessionNumber = signal<number>(1);
@@ -383,7 +383,7 @@ export class Stage3TreatmentPlanComponent implements EncounterStageContract<Trea
   }
 
   reset(): void {
-    this.treatmentView.set('all');
+    this.treatmentView.set('custom');
     this.currentSessionNumber.set(1);
     this.currentSessionDate.set(getTodayIsoDate());
     this.workedInSession.set('');
